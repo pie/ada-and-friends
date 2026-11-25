@@ -4,7 +4,7 @@
   onboard `PROJECT.md`); 12 Platforms (bash 3.2)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1219937425454517
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
-- Last run: 2026-11-20, 0 failed (59 PASS) on the host (bash 5.3); Docker and the breaks not run; see the PR
+- Last run: 2026-11-25, 59 PASS, 0 failed on the host, Docker bash 3.2 and Python 3.8 (Areas and Author allowed as new header fields); see the PR
 
 ## Precondition
 
@@ -70,13 +70,14 @@ t "template: headings unchanged from the released template" cmp -s "$W/h.old" "$
 fields() { awk '/^## /{exit} /^[A-Z][A-Za-z ]*:/{sub(/:.*/,""); print}' "$1"; }
 fields "$NT" > "$W/f.new"; fields "$OT" > "$W/f.old"
 # Header fields added since: Worktree (Step 1 of 25 Oct 2026, "One worktree per step", DoD 9), and Plan,
-# Ships and Overlaps (Unit C brief, Amendment of 10 Nov 2026). Those four may be new; nothing else may be
-# added, and no field the released template has may go.
+# Ships and Overlaps (Unit C brief, Amendment of 10 Nov 2026), and Areas and Author (brief approval by
+# area: the brief's Decisions, shipped in the feature that follows 0.16.0). Those six may be new; nothing
+# else may be added, and no field the released template has may go.
 cp "$W/f.new" "$W/f.new.rest"
-for fld in Worktree Plan Ships Overlaps; do
+for fld in Worktree Plan Ships Overlaps Areas Author; do
   grep -qx "$fld" "$W/f.old" || { grep -vx "$fld" "$W/f.new.rest" > "$W/f.tmp"; mv "$W/f.tmp" "$W/f.new.rest"; }
 done
-t "template: header field names unchanged (Worktree, Plan, Ships and Overlaps may be new)" cmp -s "$W/f.old" "$W/f.new.rest"
+t "template: header field names unchanged (Worktree, Plan, Ships, Overlaps, Areas and Author may be new)" cmp -s "$W/f.old" "$W/f.new.rest"
 sect '## Constraints' "$NT" > "$W/con.new"
 t "template: Constraints still has '- Out of scope:'" grep -q '^- Out of scope:' "$W/con.new"
 t "template: Constraints still has '- Expected review:'" grep -q '^- Expected review:' "$W/con.new"

@@ -10,12 +10,14 @@ it there wherever they run. A unit's worktree has no `plan/` of its own. Everyth
   3.2, a path with a space)
 - Asana: https://app.asana.com/1/100438094841948/project/100438094841951/task/1219769422658693
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
-- Last run: 2026-11-23: 54 PASS, 1 FAIL on the host: the baseline check (stale BASE default origin/next-release), also with the base plugin c79ff45, so not from Unit F; see the PR
+- Last run: 2026-11-25, 55 PASS, 0 failed on the host, Docker bash 3.2 and Python 3.8 (baseline run on PRE_FIX cd66d0d); the break prints 24 FAIL; see the PR
 
 ## Precondition
 
 - This checkout (`REPO`), with `origin/next-release` fetched: the script compares the changed
-  `ada-plan` with the released one there, run from the main checkout.
+  `ada-plan` with the released one there, run from the main checkout. Its git also has `cd66d0d`
+  (`PRE_FIX`), the `ada-plan` from before the fix, which the baseline line needs: the released
+  plugin has had the fix since 0.10.0, so it can't show the old behaviour.
 - `git`, `tar`, `cmp`, `cksum`, Python 3.8+. The script makes its own scratch repo,
   `scratch repo` (a path with a space), with a bare `origin`, and never touches this checkout.
 - `ada-plan status` and `ada-brief submit` normally need GitHub. Here they run against a stand-in
@@ -30,9 +32,10 @@ it there wherever they run. A unit's worktree has no `plan/` of its own. Everyth
 
 1. Save the block below as `check.sh` in a scratch folder (not in this repo).
 2. Run `REPO=<this checkout> bash check.sh`, and under bash 3.2 as in "bash 3.2" below.
-3. Break it on purpose, once: run it with `PLUGIN` set to the **released** plugin
-   (`git -C <this checkout> archive origin/next-release plugins/ada | tar -x -m -C <scratch>`, then
-   `PLUGIN=<scratch>/plugins/ada`). It must print `FAIL` for every "from the unit's worktree"
+3. Break it on purpose, once: run it with `PLUGIN` set to the plugin from **before the fix**
+   (`git -C <this checkout> archive cd66d0d plugins/ada | tar -x -m -C <scratch>`, then
+   `PLUGIN=<scratch>/plugins/ada`; the released plugin has had the fix since 0.10.0, so it would not
+   break). It must print `FAIL` for every "from the unit's worktree"
    check except the `ada-handoff-init` regression ones.
 
 ```bash
@@ -40,10 +43,13 @@ it there wherever they run. A unit's worktree has no `plan/` of its own. Everyth
 # The plan lives in the main checkout. PASS/FAIL per check; exit 1 if any FAIL.
 # Env: REPO (this checkout), BASE (default origin/next-release), PLUGIN (plugin under test,
 # default $REPO/plugins/ada), OLD_PLUGIN (released plugin; default: exported from BASE),
-# SH (how to run the script under test; default bash).
+# PRE_FIX (a ref from before the fix, default cd66d0d: main just before "One worktree per step", #40,
+# which shipped in 0.10.0; the "baseline ... finds no plan" line runs this one, since the released plugin
+# has had the fix since 0.10.0), SH (how to run the script under test; default bash).
 set -u
 REPO=${REPO:-$(git rev-parse --show-toplevel)}
 BASE=${BASE:-origin/next-release}
+PRE_FIX=${PRE_FIX:-cd66d0d}
 PLUGIN=${PLUGIN:-$REPO/plugins/ada}
 SH=${SH:-bash}
 W=$(mktemp -d)
@@ -52,6 +58,9 @@ if [ -z "${OLD_PLUGIN:-}" ]; then
   git -C "$REPO" archive "$BASE" plugins/ada | tar -x -m -C "$W/old" || { echo "SETUP FAIL: cannot export $BASE"; exit 2; }
   OLD_PLUGIN=$W/old/plugins/ada
 fi
+mkdir -p "$W/prefix"
+git -C "$REPO" archive "$PRE_FIX" plugins/ada | tar -x -m -C "$W/prefix" || { echo "SETUP FAIL: cannot export $PRE_FIX"; exit 2; }
+PRE_PLUGIN=$W/prefix/plugins/ada
 H=.claude/handoff
 fails=0
 ok()  { if [ "$1" = 0 ]; then echo "PASS $2"; else echo "FAIL $2"; fails=$((fails+1)); fi; }
@@ -141,7 +150,9 @@ t "setup: the unit's worktree has no plan/" test ! -e "$U/$H/plan"
 run "$M" "$OLD_PLUGIN" ada-plan check; norm "$W/out" > "$W/check.old"
 t "baseline: the released ada-plan check passes in the main checkout" test "$(rc)" = 0
 run "$U" "$OLD_PLUGIN" ada-plan check
-t "baseline: the released ada-plan check finds no plan in the unit's worktree" test "$(rc)" != 0
+echo "info: the released ada-plan check from the unit's worktree exits $(rc) (0: the fix has shipped)"
+run "$U" "$PRE_PLUGIN" ada-plan check
+t "baseline: the ada-plan from before the fix ($PRE_FIX) finds no plan in the unit's worktree" test "$(rc)" != 0
 run "$M" "$PLUGIN" ada-plan check; norm "$W/out" > "$W/check.main"
 t "check from the main checkout: exits 0" test "$(rc)" = 0
 t "check from the main checkout: output as released" cmp -s "$W/check.old" "$W/check.main"
@@ -290,7 +301,7 @@ As in `tests/functional/02-onboarding/gitignore-worktrees-line.md` (export the r
 ## Expected
 
 Every line `PASS`, last line `0 failed`, exit 0, in both runs. The break in step 3 prints `FAIL`
-for the checks from the unit's worktree, section 3c's among them (the released `ada-brief submit`
+for the checks from the unit's worktree, section 3c's among them (the pre-fix `ada-brief submit`
 finds no `plan/` in the worktree, so it commits the brief without the plan). Put the `info:` lines (the outputs and the `gh` calls) in
 the Run record.
 

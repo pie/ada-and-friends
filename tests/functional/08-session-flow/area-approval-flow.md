@@ -9,13 +9,15 @@ touched needs no approval. A project with no areas table keeps today's `brief-ap
   approval (the readers of `who <area>`, `status`'s `area` lines)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1220198325269356
 - Automate as: none (part A is a self-checking shell script; part B is a dry run for a person)
-- Last run: 2026-11-23, Part A 28 passed, 0 failed; Part B not run; see the PR
+- Last run: 2026-11-25, Part A 28 PASS, 0 failed on the host, Docker bash 3.2 and Python 3.8 (BASE c79ff45); Part B not run; see the PR
 
 ## Precondition
 
 - Part A: this checkout (`REPO`) with the change in its working tree, and
-  `origin/add/brief-approval-by-area` (`BASE`, the branch the step's PR goes into) fetched: some
-  checks read only the text this step adds to a file. `git`, `tar`, `awk`, `diff`.
+  `BASE` in its git: the commit Unit E started from (default `c79ff45`; the feature branch as it
+  was before Unit E). It is a fixed commit, not `origin/add/brief-approval-by-area`, which holds
+  this step's text now, so "the text this step adds" would be an empty diff. Some checks read only
+  the text this step adds to a file. `git`, `tar`, `awk`, `diff`.
 - Part B: `claude` logged in, `gh` logged in as you (`<you>`). A scratch GitHub repo you own
   (never a client's), cloned, with a `README.md` holding one line of customer-facing text, e.g.
   `Thanks for your order.`, committed and pushed to `main`, and a `next-release` branch pushed.
@@ -56,11 +58,13 @@ touched needs no approval. A project with no areas table keeps today's `brief-ap
 # Unit E: getting a brief approved by area, in begin (SKILL.md, approval.md), pickup and planning.
 # PASS/FAIL per check; exit 1 if any FAIL, 2 on SETUP FAIL.
 # Env: REPO (this checkout), PLUGIN (default $REPO/plugins/ada), BASE (the branch the step's PR goes
-#      into; default origin/add/brief-approval-by-area), OLD_PLUGIN (an exported base plugins/ada).
+#      into; default c79ff45, the commit Unit E started from, a fixed commit so the "text this step adds"
+#      diffs stay the same once the feature branch has this step and the units after it), OLD_PLUGIN (an
+#      exported base plugins/ada).
 set -u
 REPO=${REPO:-$(git rev-parse --show-toplevel 2>/dev/null)}
 PLUGIN=${PLUGIN:-$REPO/plugins/ada}
-BASE=${BASE:-origin/add/brief-approval-by-area}
+BASE=${BASE:-c79ff45}
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 if [ -z "${OLD_PLUGIN:-}" ]; then
   mkdir -p "$W/old"

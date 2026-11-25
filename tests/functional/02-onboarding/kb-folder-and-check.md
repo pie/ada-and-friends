@@ -16,7 +16,7 @@ errors or warns on them.
   12 Platforms (bash 3.2, Python 3.8, a CRLF `PROJECT.md`)
 - Asana: https://app.asana.com/0/0/1220058587596437/f (B1), https://app.asana.com/0/0/1220058548622782/f (B2)
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
-- Last run: 18 Nov 2026, 0 failed (293 passed) under bash 5.2, bash 3.2 and Python 3.8; the 6f0dd66 break (38 failed, 7 of them `B4:`) run on bash 5.2 only (see the PR)
+- Last run: 2026-11-25, 294 PASS, 0 failed on the host, Docker bash 3.2 and Python 3.8 (CHANGELOG entries read from Unreleased or 0.15.0); see the PR
 
 Unit B4's amendment 7 (section 11) adds checks on the template README's text: how it says a fix
 becomes `fixed-in-release`.
@@ -512,12 +512,19 @@ t "API.md: the check row mentions the knowledge base" sh -c "grep -E '^\| \`chec
 awk '/^## Unreleased/{p=1;next} p&&/^## /{exit} p' "$CL" > "$W/unrel"
 items "$W/unrel" > "$W/unrelitems"
 info "CHANGELOG Unreleased: $(lines "$W/unrelitems") entr(ies)"
-grep -i 'knowledge base' "$W/unrelitems" | grep 'ada-onboard kb' > "$W/b1entry"
-t "CHANGELOG Unreleased: Unit B1's entry is still there, one entry (knowledge base, ada-onboard kb)" test "$(lines "$W/b1entry")" = 1
+# Units B1 and B2's entries shipped in 0.15.0 (it was Unreleased when this script was written), so they
+# are looked for in Unreleased and in the 0.15.0 section together: one place at any time, whichever it is in.
+awk '/^## 0\.15\.0/{p=1;next} p&&/^## /{exit} p' "$CL" > "$W/rel15"
+items "$W/rel15" > "$W/rel15items"
+cat "$W/unrelitems" "$W/rel15items" > "$W/b1items"
+t "CHANGELOG: the 0.15.0 section is there, so the entries are not just missing" test -s "$W/rel15items"
+info "CHANGELOG Unreleased and 0.15.0: $(lines "$W/b1items") entr(ies)"
+grep -i 'knowledge base' "$W/b1items" | grep 'ada-onboard kb' > "$W/b1entry"
+t "CHANGELOG (Unreleased or 0.15.0): Unit B1's entry is there, one entry (knowledge base, ada-onboard kb)" test "$(lines "$W/b1entry")" = 1
 t "B2: CHANGELOG: Unit B1's entry corrected in place: no mailbox, no Gmail search" not grep -Eqi 'gmail|mailbox' "$W/b1entry"
 t "B2: CHANGELOG: Unit B1's entry corrected in place: no sync (no word sync, syncs, syncing, synced, kb-sync, sync-state, lastSync)" sh -c "! grep -Eiqw 'sync|syncs|syncing|synced' '$W/b1entry' && ! grep -Eqi 'kb-sync|sync-state|lastsync' '$W/b1entry'"
-t "B2: CHANGELOG Unreleased: nothing names /ada:kb-sync, sync-state.json or lastSync, which never shipped" not grep -Eqi 'kb-sync|sync-state|lastsync' "$W/unrel"
-t "B2: CHANGELOG Unreleased: exactly one entry for the When to write an entry rule (S105)" test "$(grep -ci 'when to write' "$W/unrelitems")" = 1
+t "B2: CHANGELOG Unreleased and 0.15.0: nothing names /ada:kb-sync, sync-state.json or lastSync, which never shipped" not grep -Eqi 'kb-sync|sync-state|lastsync' "$W/unrel" "$W/rel15"
+t "B2: CHANGELOG (Unreleased or 0.15.0): exactly one entry for the When to write an entry rule (S105)" test "$(grep -ci 'when to write' "$W/b1items")" = 1
 t "CHANGELOG Unreleased: no 'Nothing yet.' left (S105)" not grep -q 'Nothing yet' "$W/unrel"
 vers() { python3 - "$1" <<'EOF'
 import json, sys
@@ -698,10 +705,10 @@ Python 3.8 (the `info:` line says which). In detail, from the Unit B1 and Unit B
   `config.json` has, and names no mailbox, query, Gmail, `sync-state.json` or `/ada:kb-sync`; the
   whole skill names none of them. `API.md`'s clock and kb rows point at the skill's steps by their
   numbers; its kb row gives `created` and `kept` and lists the four files, not `sync-state.json`;
-  its `check` row mentions the knowledge base. CHANGELOG Unreleased still has Unit B1's entry,
-  has exactly one entry for the "When to write an
-  entry" rule, and no `Nothing yet.`. Unit B1's entry (the one naming `ada-onboard kb`) names no
-  mailbox, Gmail or sync; nothing in Unreleased names `/ada:kb-sync`, `sync-state.json` or
+  its `check` row mentions the knowledge base. The CHANGELOG has Unit B1's entry (in Unreleased, or
+  in the 0.15.0 section it shipped in), exactly one entry for the "When to write an
+  entry" rule (same two places), and Unreleased has no `Nothing yet.`. Unit B1's entry (the one naming `ada-onboard kb`) names no
+  mailbox, Gmail or sync; nothing in Unreleased or 0.15.0 names `/ada:kb-sync`, `sync-state.json` or
   `lastSync`. `plugin.json`'s and `marketplace.json`'s versions, and the CHANGELOG's release
   headings, are the latest release's, `REL` (P31: no version change in this branch).
 - **Unit B4's status rule (section 11, `B4:` checks; amendment 7 of the Unit B4 brief, agreed by

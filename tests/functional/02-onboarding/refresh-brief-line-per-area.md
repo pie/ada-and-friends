@@ -5,7 +5,7 @@
 - Asana: https://app.asana.com/0/0/1220198400718618 (Unit G of
   `.claude/briefs/1220197416280547-plan.md`)
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
-- Last run: 24 Nov 2026, 0 failed (bash 5.x local; bash 3.2 in Docker not run); break-it against baf0204: 21 failed as expected (see the PR)
+- Last run: 2026-11-25, 79 PASS, 0 failed on the host, Docker bash 3.2 and Python 3.8 (scope checks pinned to BASE baf0204 / UNIT 9af4c6b); see the PR
 
 ## Precondition
 
@@ -19,6 +19,10 @@
   It is pinned, not `origin/add/brief-approval-by-area`, which gains the new line once Unit G
   merges and would then fail the baseline checks for that reason alone (KG-5). The commit must be
   in this clone's history, or exported beforehand as `OLD_PLUGIN` (step 3).
+  - `UNIT`, default `9af4c6b`: Unit G's merge (PR #81). The section 8 scope checks ("unchanged
+    since `BASE`") compare `BASE` with `UNIT`, not with the working tree, so they stay true after
+    Unit H (#82) and later units change `begin/SKILL.md` and `ada-onboard`. They check Unit G's own
+    commits only.
 - `git`, `tar`, `cmp`, `diff`, `awk`, `sed`, and `sha256sum` or `shasum`. Python 3.8+ (for
   `ada-onboard`).
 - Nothing in this checkout is touched; scratch repos live under `$TMPDIR`.
@@ -58,6 +62,10 @@ set -u
 REPO=${REPO:-$(git rev-parse --show-toplevel)}
 PLUGIN=${PLUGIN:-$REPO/plugins/ada}
 BASE=${BASE:-baf0204}
+# UNIT: Unit G's merge (PR #81). The "unchanged since $BASE" scope checks (section 8) compare $BASE with
+# $UNIT, not with the working tree, so they stay true after Unit H and the later units change begin/SKILL.md
+# and ada-onboard. Fixed commits: the result does not move.
+UNIT=${UNIT:-9af4c6b}
 W=$(mktemp -d "${TMPDIR:-/tmp}/refresh-brief.XXXXXX") || exit 2
 if [ -z "${OLD_PLUGIN:-}" ]; then
   mkdir -p "$W/old"
@@ -246,19 +254,19 @@ t "regression: pr-gate.md still fills the Design: line from DESIGN.md" gate_desi
 t "CHANGELOG: the Brief approval by area. bullet is under Unreleased" test -n "$(bullet "$CL")"
 t "CHANGELOG: the bullet mentions the PR template" sh -c 'echo "$1" | grep -qi "PR template"' - "$(bullet "$CL")"
 t "CHANGELOG: the bullet says an edited copy shows the diff" sh -c 'echo "$1" | grep -qi "diff"' - "$(bullet "$CL")"
-if git -C "$REPO" rev-parse -q --verify "$BASE^{commit}" >/dev/null 2>&1; then
+if git -C "$REPO" rev-parse -q --verify "$BASE^{commit}" >/dev/null 2>&1 && git -C "$REPO" rev-parse -q --verify "$UNIT^{commit}" >/dev/null 2>&1; then
   git -C "$REPO" show "$BASE:CHANGELOG.md" > "$W/base-changelog.md"
-  tmpl_changes() { { git -C "$REPO" diff --name-only "$BASE" -- plugins/ada/templates; git -C "$REPO" ls-files --others --exclude-standard -- plugins/ada/templates; } | sort -u; }
-  bin_new() { git -C "$REPO" ls-files --others --exclude-standard -- plugins/ada/bin; }
+  tmpl_changes() { git -C "$REPO" diff --name-only "$BASE" "$UNIT" -- plugins/ada/templates | sort -u; }
+  bin_new() { git -C "$REPO" diff --name-only --diff-filter=A "$BASE" "$UNIT" -- plugins/ada/bin; }
   t "baseline $BASE: the CHANGELOG bullet didn't mention the PR template" not sh -c 'echo "$1" | grep -qi "PR template"' - "$(bullet "$W/base-changelog.md")"
-  t "skills/begin/SKILL.md unchanged since $BASE (its size limit)" git -C "$REPO" diff --quiet "$BASE" -- plugins/ada/skills/begin/SKILL.md
-  t "plugins/ada/bin unchanged since $BASE (no change to ada-onboard)" git -C "$REPO" diff --quiet "$BASE" -- plugins/ada/bin
+  t "skills/begin/SKILL.md unchanged from $BASE to Unit G's merge $UNIT (its size limit)" git -C "$REPO" diff --quiet "$BASE" "$UNIT" -- plugins/ada/skills/begin/SKILL.md
+  t "plugins/ada/bin unchanged from $BASE to $UNIT (no change to ada-onboard)" git -C "$REPO" diff --quiet "$BASE" "$UNIT" -- plugins/ada/bin
   t "plugins/ada/bin: no new file" test -z "$(bin_new)"
-  t "templates: only the PR template changed since $BASE (others out of scope)" test "$(tmpl_changes)" = "plugins/ada/templates/repo/$P"
-  t "no version change since $BASE (P31)" git -C "$REPO" diff --quiet "$BASE" -- plugins/ada/.claude-plugin/plugin.json .claude-plugin/marketplace.json
-  t "CHANGELOG: no new version heading since $BASE" not sh -c 'git -C "$1" diff "$2" -- CHANGELOG.md | grep -Eq "^\+## +v?[0-9]"' - "$REPO" "$BASE"
+  t "templates: only the PR template changed from $BASE to $UNIT (others out of scope)" test "$(tmpl_changes)" = "plugins/ada/templates/repo/$P"
+  t "no version change from $BASE to $UNIT (P31)" git -C "$REPO" diff --quiet "$BASE" "$UNIT" -- plugins/ada/.claude-plugin/plugin.json .claude-plugin/marketplace.json
+  t "CHANGELOG: no new version heading from $BASE to $UNIT" not sh -c 'git -C "$1" diff "$2" "$3" -- CHANGELOG.md | grep -Eq "^\+## +v?[0-9]"' - "$REPO" "$BASE" "$UNIT"
 else
-  echo "SKIP the checks against $BASE: $REPO has no git history with it (run them with the local bash)"
+  echo "SKIP the checks against $BASE and $UNIT: $REPO has no git history with them (run them with the local bash)"
 fi
 
 echo "$fails failed"
@@ -319,6 +327,6 @@ The script's output and exit code. On a failure the scratch folder is kept and n
 - The PR template changes in its `Brief:` line only, in the same place: every other line is as
   at `baf0204` (section 0).
 - `pr-gate.md` still fills `Design:` from `DESIGN.md`; `SKILL.md`, `plugins/ada/bin` and the
-  other templates unchanged; no version change (section 8).
+  other templates unchanged by Unit G (`BASE` to `UNIT`); no version change (section 8).
 - Also run `refresh-adds-pr-template-lines.md` (older repos, before #30 and at 0.14.1),
   `files-keeps-deleted-templates-deleted.md` and `08-session-flow/begin-split-and-models.md`.

@@ -8,12 +8,14 @@ partway through a step sends the brief back to the design area.
 - Area: 13 Design (`begin`'s `design-step.md`, `/ada:design`); 08 Session flow
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1220198325269356
 - Automate as: none (part A is a self-checking shell script; part B is a dry run for a person)
-- Last run: 2026-11-23, Part A 8 passed, 0 failed; Part B not run; see the PR
+- Last run: 2026-11-25, Part A 8 PASS, 0 failed on the host, Docker bash 3.2 and Python 3.8 (BASE c79ff45); Part B not run; see the PR
 
 ## Precondition
 
 - Part A: this checkout (`REPO`) with the change in its working tree, and
-  `origin/add/brief-approval-by-area` (`BASE`) fetched. `git`, `tar`, `awk`, `diff`.
+  `BASE` in its git: the commit Unit E started from (default `c79ff45`; a fixed commit, not
+  `origin/add/brief-approval-by-area`, which holds this step's text now, so the "adds" diffs would
+  be empty). `git`, `tar`, `awk`, `diff`.
 - Part B: as `tests/functional/08-session-flow/area-approval-flow.md`, Precondition, Part B (a
   scratch GitHub repo you own, onboarded from this checkout, `claude --plugin-dir`), with a small
   `index.html` home page committed, and a person at the canvas (the Design type available in
@@ -47,11 +49,13 @@ partway through a step sends the brief back to the design area.
 # Unit E: Iris's designs go to the design area's approvers (begin's design-step.md, the design
 # skill). PASS/FAIL per check; exit 1 if any FAIL, 2 on SETUP FAIL.
 # Env: REPO (this checkout), PLUGIN (default $REPO/plugins/ada), BASE (the branch the step's PR goes
-#      into; default origin/add/brief-approval-by-area), OLD_PLUGIN (an exported base plugins/ada).
+#      into; default c79ff45, the commit Unit E started from, a fixed commit so the "text this step adds"
+#      diffs stay the same once the feature branch has this step and the units after it), OLD_PLUGIN (an
+#      exported base plugins/ada).
 set -u
 REPO=${REPO:-$(git rev-parse --show-toplevel 2>/dev/null)}
 PLUGIN=${PLUGIN:-$REPO/plugins/ada}
-BASE=${BASE:-origin/add/brief-approval-by-area}
+BASE=${BASE:-c79ff45}
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 if [ -z "${OLD_PLUGIN:-}" ]; then
   mkdir -p "$W/old"
