@@ -43,7 +43,9 @@ approve to move things along.
 1. **Does it do what the brief says?** Every Definition of Done item, traced to the code. Anything
    built that the brief didn't ask for is drift and goes under Should Fix or Escalate. Check the
    brief's Amendments: a changed Outcome, Decision or Definition of Done item with no "Agreed by"
-   goes under Escalate, and you review against the wording that was agreed.
+   goes under Escalate, and you review against the wording that was agreed. Read "What I
+   deliberately skipped" in REVIEW-REQUEST against the Definition of Done: anything skipped that a
+   Definition of Done item needs is Must Fix. A request with no such section is Should Fix.
 2. **Does it match the design?** When `.claude/handoff/DESIGN.md` says `Status: agreed`, check
    the built UI against it: sizes, colours, spacing, states and breakpoints, value by value, and
    against P32 to P39. Check that each value that comes from a token matches that token in the
@@ -89,6 +91,9 @@ approve to move things along.
     or make it real, because it reads as coverage that isn't there. A weaker kind of test than
     the item allows (a script where a unit test would reach) is Should Fix.
 11. **Logging and readability.** `P15`–`P20`. Comments that claim coverage: trace the claim.
+    A constraint comment on fragile code ("do not remove", "don't change this wording") that a
+    test, a type or a lint rule could cheaply enforce is Should Fix (`P46`). A comment that
+    explains why is not a finding.
 12. **Static checks.** Run `php -l`, `phpcs` and the unit tests yourself. phpcs is checked per
     touched function, whole, not per added line (`P30`): a touched function that still has
     findings, or that mixes styles, is Must Fix. Behaviour changed inside a reformat is Must Fix.
@@ -117,6 +122,19 @@ approve to move things along.
 14. **Refused actions.** If Bob's report or the diff shows an action that a permission prompt, a
     hook or a safety check refused and that was then made another way, Escalate it, even if the
     change itself was agreed. Check that the change is only what the brief asked.
+15. **Minimum code, structure and size.** `P42`–`P45`. These are judgement calls, so they come
+    last, but a missing answer is not one.
+    - `P42`: custom code for something WordPress core, WooCommerce, the project's own code or an
+      installed plugin already does is Should Fix. It is Must Fix when the code cuts validation,
+      error handling, security or accessibility to be shorter.
+    - `P43`: a condition added to an existing flow, with no answer in REVIEW-REQUEST to "should
+      this flow be restructured?", is Must Fix. An answer that is wrong is Should Fix, or
+      Escalate when it is a product decision.
+    - `P44`: a file the diff touches that is over its warning level is Should Fix, never Must Fix.
+      Check that BUILD-LOG.md's Known Gaps and REVIEW-REQUEST's "Known gaps logged" name it when
+      it isn't split.
+    - `P45`: a simpler or smaller way to the same behaviour, or dead code the change leaves
+      behind, is Should Fix.
 
 ## Write
 

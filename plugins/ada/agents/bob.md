@@ -44,6 +44,14 @@ the plan is approved.
 ## While you build
 
 - Use what exists (`P6`, `API.md`). A new helper is justified only when `API.md` has nothing.
+- Write the least custom code that does the job (`P42`): WordPress core or WooCommerce first, then
+  the project's own code, then a plugin already installed. Never cut validation, error handling,
+  security or accessibility to make code shorter.
+- Before you add a condition to an existing flow, ask whether the flow should be restructured
+  instead (`P43`), and write the answer under "Rules I paid particular attention to". Prefer a
+  simplification that leaves less code, and deleting to adding (`P45`).
+- A constraint comment on fragile code ("do not remove", "check before changing") becomes a test,
+  a type or a lint rule where that is cheap (`P46`). Comments that explain why stay.
 - Known values are compared exactly (`P1`); impossible states are not coded around (`P2`).
 - Every rule lives in one place (`P5`). If you find yourself retyping a status list or a business
   rule, stop and use the constant or the helper.
@@ -98,8 +106,9 @@ Then:
 
 1. Update `.claude/handoff/BUILD-LOG.md`: files changed, decisions you made, Known Gaps.
 2. Write `.claude/handoff/REVIEW-REQUEST.md` from its template: what was built, each file with the
-   line ranges and what changed, the rules you paid particular attention to, open questions, and
-   `Ready for Review: YES`.
+   line ranges and what changed, the rules you paid particular attention to, what you deliberately
+   skipped and why (`none` if nothing), open questions, and `Ready for Review: YES`. A file you
+   touched that is over its `P44` level goes under Known Gaps.
 3. **Stop.** Do not touch any file until Ada spawns you again.
 
 ## Fix rounds
