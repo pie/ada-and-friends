@@ -309,7 +309,12 @@ elif cmd == 'status':
             # A unit with areas asks status even when who says not-needed: status knows the
             # brief's Author:, so it prints not-needed itself when no area needs approval.
             if areas or needed:
-                lines = run(brief_bin, 'status', u['branch']).stdout.splitlines()
+                r = run(brief_bin, 'status', u['branch'])
+                if r.returncode:
+                    # `status` failed (e.g. the brief names an area PROJECT.md doesn't list): say
+                    # why, and show the brief as unknown.
+                    print(f"ada-plan: ada-brief status {u['branch']}: {r.stderr.strip()}", file=sys.stderr)
+                lines = r.stdout.splitlines()
                 u['brief'] = (lines or ['unknown'])[0].strip()
                 if u['brief'] in ('waiting', 'changes-requested'):
                     u['waiting_on'] = [m.group(1) for m in (re.match(rf"area ([a-z0-9-]+): {u['brief']}\b", l) for l in lines) if m]

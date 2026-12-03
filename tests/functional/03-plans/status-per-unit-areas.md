@@ -11,7 +11,7 @@ waiting or changes-requested brief is waiting on.
   checks 3, 4 to 10, 13, 14, 16, 19)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1220198400757442
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
-- Last run: 2026-11-23: 116 PASS, 0 failed on the host (bash 5.3), Docker bash 3.2 and Python 3.8; the break against the base prints 29 FAIL, 8a all PASS; On GitHub not run; see the PR
+- Last run: 2026-12-03: 121 PASS, 0 failed on the host (bash 5.3), Docker bash 3.2 and Python 3.8; without the `status` stderr line in `ada-plan`, section 10's stderr check FAILs (1 failed); On GitHub not run; see the PR
 
 ## Precondition
 
@@ -46,8 +46,10 @@ waiting or changes-requested brief is waiting on.
    (`git -C <this checkout> archive c79ff45 plugins/ada | tar -x -m -C <scratch>`,
    then `PLUGIN=<scratch>/plugins/ada`). It must print `FAIL` for every check of the areas, the
    usage header's in section 6, and section 7's and 8b's area texts; section 8a's lines `PASS`.
-   Section 9's stderr line and its failing-`who` briefs `FAIL` too (the base doesn't read `Areas:`
-   at all, so this shows the script can fail, not that the stderr line alone is checked).
+   Section 9's stderr line and its failing-`who` briefs `FAIL` too, and section 10's stderr line
+   (the base doesn't read `Areas:` at all, so this shows the script can fail, not that the stderr
+   line alone is checked). Also run section 10 against this branch's plugin with the `print` of
+   `ada-brief status`'s stderr in `bin/ada-plan` taken out: its stderr line must `FAIL`.
 4. On GitHub, below.
 
 ```bash
@@ -79,7 +81,8 @@ NEW=$W/new/ada; OLD=$W/old/plugins/ada
 
 # The stub ada-brief. who <areas>: the answer is in who/<areas joined by "_", "none" for no areas>,
 # "required me" when there is no file. status <branch>: the answer is in status/<branch, "/" as "_">,
-# "not-submitted" when there is none. Each call is logged in who.log and status.log.
+# "not-submitted" when there is none; with status/<branch>.err, that on stderr, nothing on stdout,
+# and exit 2. Each call is logged in who.log and status.log.
 for p in "$NEW" "$OLD"; do
 cat > "$p/bin/ada-brief" <<EOF
 #!/bin/sh
@@ -92,6 +95,7 @@ case "\$1" in
   status)
     echo "status \$2" >> "$W/status.log"
     f="$W/status/\$(echo "\$2" | tr '/' '_')"
+    if [ -f "\$f.err" ]; then cat "\$f.err" >&2; exit 2; fi
     if [ -f "\$f" ]; then cat "\$f"; else echo not-submitted; fi;;
   *) echo "stub ada-brief: not handled: \$*" >&2; exit 1;;
 esac
@@ -727,6 +731,20 @@ is "$CASE: A next: brief to submit" "$(next_of A "$S")" "brief to submit"
 is "$CASE: B (content; tester approves it) brief: not-needed" "$(brief_of B "$S")" "not-needed"
 is "$CASE: C (the same unknown area) brief: not-submitted" "$(brief_of C "$S")" "not-submitted"
 
+# 10. When ada-brief status fails (exits non-zero: e.g. the brief names an area PROJECT.md doesn't
+#     list), ada-plan says why on stderr, "ada-plan: ada-brief status <branch>: <its stderr>", shows
+#     that unit's brief as unknown, keeps three lines per unit and exits 0. The stub ada-brief, in
+#     section 2's scratch repo.
+echo "ada-brief: the brief names area design, which PROJECT.md doesn't list" > "$W/status/add_unit-c.err"
+run "$W/scratch repo" "$NEW" status; S=$W/out
+echo "info: 10, status fails:"; sed 's/^/info:   /' "$S" "$W/err"
+t "10 status fails: exits 0" test "$(rc)" = 0
+is "10 status fails: stderr names the branch and ada-brief's message" "$(cat "$W/err")" "ada-plan: ada-brief status add/unit-c: ada-brief: the brief names area design, which PROJECT.md doesn't list"
+is "10 status fails: C brief: unknown" "$(brief_of C "$S")" "unknown"
+is "10 status fails: D (its status answers) brief: changes-requested (design), as in section 2" "$(brief_of D "$S")" "changes-requested (design)"
+t "10 status fails: as many lines as section 2's output" test "$(wc -l < "$S" | tr -d ' ')" = "$(wc -l < "$W/status.main" | tr -d ' ')"
+rm -f "$W/status/add_unit-c.err"
+
 cat "$W"/real*/state/unsupported > "$W/unsup" 2>/dev/null
 if [ -s "$W/unsup" ]; then echo "SETUP FAIL: the stand-in gh was asked for what it doesn't handle (extend the stand-in, not the expectations):"; sort -u "$W/unsup" | sed 's/^/  /'; echo "scratch kept at $W"; exit 2; fi
 echo "$holds held"
@@ -807,6 +825,9 @@ Sections 6 to 9 (Tess):
   same as a twin whose `who` answers `required` with exit 0, whose stderr is empty). 9b: the real
   `ada-brief` with `Areas: nosuch`: stderr is `ada-plan: ada-brief who nosuch: ada-brief: unknown
   area nosuch; ada-brief areas lists them`, the unit `not-submitted`, a `content` unit `not-needed`.
+- 10 (`ada-brief status` fails, PR #53's Copilot review): with the stub `status` exiting 2 for Unit
+  C, `ada-plan` prints `ada-plan: ada-brief status add/unit-c: <its stderr>` on stderr, exits 0,
+  shows C's `brief: unknown`, the other units as in section 2, and as many lines as section 2.
 
 ## On GitHub
 

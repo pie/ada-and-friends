@@ -134,7 +134,7 @@ keep the defaults.
   before that line existed. Run `ada-brief areas`, show its output, and fix the table and
   rerun until it exits 0.
 - **No.** Add `- **Areas:** defaults kept (<name>, <date>)` after the Trusted line, with the
-  name from `git config user.name` and the date as `4 Nov 2026`.
+  name from `git config user.name` and today's date, written like `4 Nov 2026`.
 
 Either edit goes in the step's first commit, as a refreshed PR template does (Session start 10).
 The next session finds the table or the line, so the note doesn't return.
