@@ -24,6 +24,13 @@ part, such as the empty basket state. -->
 
 Cite STANDARDS.md by number, and say what you did about each.
 
+A condition added to an existing flow (`P43`): say whether the flow should be restructured instead,
+and why or why not.
+
+## What I deliberately skipped
+
+What you chose not to build, and why, one line each, or `none`.
+
 ## Static checks
 
 - `php -l`:
