@@ -70,8 +70,10 @@ Each spacing token used (`{spacing.md}`), and where. A token this design adds is
 ### States
 
 Every state each control and section has: default, hover, focus, active, visited, error,
-selected, empty, loading, confirmation. A state left out here is not designed. Name the
-component tokens (`{components.button-primary-hover}`) where the project's `DESIGN.md` has them.
+selected, empty, loading, confirmation, very long content. A state left out here is not
+designed. Each empty and error state names its next step (P56), and money and dates are shown as
+the locale writes them (P57). Name the component tokens (`{components.button-primary-hover}`)
+where the project's `DESIGN.md` has them.
 
 ### Copy
 

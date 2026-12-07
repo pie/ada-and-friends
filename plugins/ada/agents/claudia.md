@@ -61,6 +61,10 @@ approve to move things along.
    > **If you're unsure, ask yourself:** would two good developers, given this brief, build things that look noticeably different? If yes, offer the design step.
 
    Check that the UI on each `UI not specified:` line in REVIEW-REQUEST was left unbuilt.
+
+   With or without a design, check every change to a form or a screen against P50 to P60
+   (forms, states, interactions, loading). A rule broken outright is Must Fix and a judgement
+   call is Should Fix, citing the rule.
 3. **Is business data read and written through the classes?** Any `get_post_meta`,
    `update_post_meta`, `get_field`, `update_field`, `get_meta` or `update_meta_data` on business
    data outside its owning class is Must Fix (`P25`, `API.md` Never). Check the exemptions in P25
