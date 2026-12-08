@@ -58,6 +58,17 @@ Releasing in DEVELOPING.md).
   on <date>, content not needed (@y approves it)`), and Ada fills it from the brief's `Approval:`
   line. `/ada:begin` offers the new PR template: an untouched copy is refreshed, and an edited
   copy shows the diff so you can take it, merge it by hand or keep yours.
+- **New standards P42 to P46: less custom code, and a reviewer who looks for more.** Bob builds
+  to them and Claudia reviews against them, on every project. P42: use WordPress core or WooCommerce,
+  then the project's own code, then an installed plugin, before writing custom code, and never cut
+  validation, error handling, security or accessibility to do it. P43: a condition added to an
+  existing flow needs the answer to "should this flow be restructured?" in the review request.
+  P44: a touched file over its warning level (500 lines of code, 800 of CSS, 300 of instruction
+  Markdown) is flagged, never blocked. P45: prefer simplifying and deleting to adding. P46: a
+  constraint comment on fragile code becomes a check where that is cheap; comments that explain
+  why stay. The review request template has a new section, "What I deliberately skipped", that
+  Bob fills in and Claudia reads against the Definition of Done: a skipped item the Definition
+  of Done needs is Must Fix. Claudia's checks gain a new item 15 for P42 to P45.
 
 ## 0.16.0, 23 Nov 2026
 

@@ -318,3 +318,8 @@ To change the plugin or make a release, see [DEVELOPING.md](DEVELOPING.md).
 MIT. The team's structure comes from Three Man Team (MIT, Russell Aaron). Both notices are in
 [LICENSE](LICENSE). A project's `DESIGN.md` follows Google's
 [DESIGN.md format](https://github.com/google-labs-code/design.md), the one Stitch uses.
+
+The code-quality standards (P42 to P46) draw on three MIT-licensed sources: Ponytail (minimum
+code and saying what was skipped), Cursor's thermo-nuclear review (restructuring over bolting
+on, file size, simplifying and deleting) and pstack's no-comments (constraint comments become
+checks). The wording is our own.
