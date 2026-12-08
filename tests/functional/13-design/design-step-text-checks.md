@@ -3,7 +3,7 @@
 - Area: 13 Design (`/ada:design`, Iris); also 08 Session flow, 09 Roles, 11 Templates
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1219483548031905
 - Automate as: none (part A is a self-checking shell script; part B is read by a person)
-- Last run: 2026-11-24, part A 0 failed (167 PASS) with BASE=origin/add/brief-approval-by-area; part B not run (see the PR)
+- Last run: 2026-12-03, part A 0 failed (167 PASS) with BASE=origin/add/brief-approval-by-area; part B not run (see the PR)
 
 ## Precondition
 

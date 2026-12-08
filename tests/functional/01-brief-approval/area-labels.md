@@ -10,7 +10,7 @@ before.
   (bash 3.2, Python 3.8, CRLF, a path with a space)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1220198552681681
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
-- Last run: 2026-11-23, 0 failed (148 PASS) on the host (bash 5.3, Python 3.14), bash 3.2 and Python 3.8, same PASS lines; On GitHub steps 1 to 8 and 10 passed (step 9 Not verified: no Asana link from the CLI); see the PR
+- Last run: 2026-12-03, 148 PASS, 0 failed on the host (case 14 commits its CRLF PROJECT.md before submit); see the PR
 
 ## Precondition
 
@@ -824,6 +824,9 @@ at 2026-01-01T15:00:00Z; resub; OUT "updated  $URL1 (approval kept)"; NOPRW; SNA
 # 14. CRLF line ends in the brief and PROJECT.md (area 12).
 newcase "14 BRIEF.md and PROJECT.md with CRLF" @neil none "$T_STD"
 crlf "$R/.claude/team/PROJECT.md"
+# Commit the CRLF PROJECT.md first: an uncommitted change to it is committed by submit (Step I, which
+# prints a `with` line), and this case is about parsing CRLF, not about that.
+{ git -C "$R" add .claude/team/PROJECT.md && git -C "$R" commit -q -m crlf; } || setup_fail "$CASE: commit the CRLF PROJECT.md"
 HL=$(printf 'Areas: content, design\nAuthor: @other'); brief; crlf "$R/.claude/handoff/BRIEF.md"; at 2026-01-01T10:00:00Z; sub
 RL approved:content; RL approved:design; BODY "$L_CONTENT"; BODY "$L_DESIGN"
 

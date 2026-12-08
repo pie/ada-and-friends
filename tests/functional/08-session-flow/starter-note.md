@@ -11,11 +11,19 @@ writes the `defaults kept` line. Either is committed in the step's first commit,
 doesn't return. `/ada:onboard` writes the `defaults kept` line when the developer keeps one area,
 so a new project never sees the note.
 
-- Area: 08 Session flow (`begin`'s SKILL.md Session start and `approval.md`); 02 Onboarding (the
-  onboard skill's `defaults kept` line); the README and CHANGELOG
+Step I (a fix into PR #53, from smoke test M5 step 1, F-M5a and F-M5b): Ada skipped the one-line
+step 11 and drafted the brief. Step 11 is now a self-contained step like step 10: run
+`ada-onboard check`; if it prints the `missing  areas table` line, show the areas note and wait for
+the developer's answer before drafting the brief; otherwise say nothing. The brief paragraph says
+not to draft a brief until step 11 is done. And when the brief needs approval, `ada-brief submit`
+commits the `PROJECT.md` edit with the brief (`approval.md`, The areas note, last paragraph; the
+script side is `tests/functional/01-brief-approval/submit-commits-areas-edit.md`).
+
+- Area: 08 Session flow (`begin`'s SKILL.md Session start, The brief, and `approval.md`); 02
+  Onboarding (the onboard skill's `defaults kept` line); the README and CHANGELOG
 - Asana: https://app.asana.com/0/0/1220198295391965
 - Automate as: none (part A is a self-checking shell script; part B is a dry run for a person)
-- Last run: 25 Nov 2026, Part A 95 passed, 0 failed under bash 5.3, bash 3.2.57 (Docker, with the documented `apk add` of GNU grep and diffutils) and Python 3.8.20 (Docker); break against 9af4c6b fails as expected (34 failed); Part B not run (needs a person; see the PR)
+- Last run: 2026-12-03, Part A 103 passed, 0 failed under bash 5.3, bash 3.2.57 and Python 3.8.20 (Docker); break against b2d9e36 fails as expected (8 failed, 95 passed); Part B not run (needs a person; see the PR)
 
 `ada-onboard check`'s line for the same projects is tested in
 `tests/functional/02-onboarding/check-areas-table.md`.
@@ -55,6 +63,9 @@ so a new project never sees the note.
    folder>/plugins/ada bash check.sh`. Sections 1 to 3 FAIL (no step 11, no The areas note, no
    `defaults kept` in onboard); section 2b (the template's commented table, onboard's Brief
    approval row) still PASSes, since those are unchanged.
+4. Break it for Step I: export `b2d9e36` (the feature branch before Step I) the same way and run
+   with `PLUGIN=<that folder>/plugins/ada`. The checks marked `(Step I)` in sections 1 and 2 FAIL;
+   the rest PASS.
 
 ```bash
 #!/bin/bash
@@ -105,7 +116,20 @@ t "Session start: has a step 11" test -s "$W/s11"
 t "Session start: step 11 is the last step" test "$(grep -E '^[0-9]+\. ' "$W/ssi" | tail -1 | cut -d. -f1)" = 11
 t "Session start: step 11 points at approval.md" hasF "$W/s11" '`approval.md`'
 t "Session start: step 11 names The areas note" hasF "$W/s11" 'areas note'
-t "Session start: step 11 is one short line (at most 200 characters; the rest is in approval.md)" test "$(wc -c < "$W/s11")" -le 201
+# Step I (F-M5a) makes step 11 a self-contained step like step 10, replacing Unit H's one-line
+# pointer and its 200-character check.
+t "Session start: step 11 runs ada-onboard check itself (Step I)" hasF "$W/s11" '`ada-onboard check`'
+t "Session start: step 11 names the line 'missing  areas table' (Step I)" hasF "$W/s11" 'missing  areas table'
+t "Session start: step 11 shows the areas note when that line is printed (Step I)" has "$W/s11" '(show|give|offer)[^.]{0,40}areas note'
+t "Session start: step 11 waits for the developer's answer before drafting the brief (Step I)" has "$W/s11" 'wait[^.]{0,80}(answer|reply)[^.]{0,80}before[^.]{0,40}draft|draft[^.]{0,60}(until|before)[^.]{0,60}(answer|repl)'
+t "Session start: step 11 otherwise says nothing (Step I)" has "$W/s11" 'otherwise[^.]{0,40}say nothing'
+tb=$(grep -n '^\*\*The brief\*\* ' "$B" | head -1 | cut -d: -f1)
+d2=$(grep -n '^### 2\. Direct Bob, Claudia and Tess' "$B" | head -1 | cut -d: -f1)
+d3=$(grep -n '^### 3\. ' "$B" | head -1 | cut -d: -f1)
+awk '/^\*\*The brief\*\* /{p=1} p && /^[[:space:]]*$/{exit} p' "$B" | flat > "$W/tb"
+info "The brief: $(cut -c1-300 "$W/tb")"
+t "The brief paragraph is in ### 2. Direct Bob, Claudia and Tess" test "${d2:-0}" -gt 0 -a "${tb:-0}" -gt "${d2:-0}" -a "${tb:-0}" -lt "${d3:-0}"
+t "The brief: not to draft a brief before Session start 11 is done (Step I)" has "$W/tb" "(don.t|do not|never|not)[^.]{0,40}draft[^.]{0,80}(until|before)[^.]{0,60}Session start[^.]{0,20}11|Session start[^.]{0,20}11[^.]{0,80}(before|until)[^.]{0,60}draft"
 
 echo "== 2. approval.md, The areas note (Decisions: When, The note, On yes, On no, the first commit)"
 t "approval.md: one '## The areas note' heading" test "$(grep -c '^## The areas note[[:space:]]*$' "$A")" = 1
@@ -145,6 +169,11 @@ t "Yes: shows its output" has "$W/note" '(show|print|paste)[^.]{0,60}(its |the )
 t "Yes: fixes and reruns until it exits 0" has "$W/note" '(until|till)[^.]{0,60}exits? (with )?0|(rerun|re-run|run it again|run again)[^.]{0,80}exits? (with )?0'
 t "No: adds - **Areas:** defaults kept (<name>, <date>)" has "$W/note" '\*\*Areas:\*\* defaults kept \(<[^>]*name[^>]*>, <[^>]*date[^>]*>\)'
 t "Either answer is committed in the step's first commit" has "$W/note" 'first commit'
+# Step I (F-M5b): the last paragraph says a brief submitted for approval takes PROJECT.md with it.
+awk '/^## The areas note/{p=1; next} p' "$A" | awk 'BEGIN{RS=""} {last=$0} END{print last}' | flat > "$W/lastp"
+info "The areas note, last paragraph: $(cut -c1-300 "$W/lastp")"
+t "The areas note, last paragraph: ada-brief submit commits PROJECT.md with a brief submitted for approval (Step I)" allw "$W/lastp" 'ada-brief submit' 'PROJECT\.md' 'commit' 'approv'
+t "The areas note, last paragraph: otherwise the edit goes in the step's first commit (Step I)" has "$W/lastp" "otherwise[^.]{0,160}first commit"
 
 echo "== 2b. The two places the rows come from hold the starter set (system the catch-all)"
 PJT=$PLUGIN/templates/repo/.claude/team/PROJECT.md
@@ -246,7 +275,7 @@ docker run --rm -v <main>:<main>:ro -v "$S":/s -e REPO=<worktree> -e OLD_PLUGIN=
   sh -c 'apt-get update -qq >/dev/null && apt-get install -y -qq git >/dev/null && git config --global --add safe.directory "*" && python3 --version && bash /s/check.sh'
 ```
 
-Both: every line `PASS`, last line `95 passed, 0 failed`, exit 0.
+Both: every line `PASS`, last line `<n> passed, 0 failed`, exit 0.
 
 ### Part B: a dry run (a person, 60 to 75 minutes)
 
@@ -290,8 +319,9 @@ Part A: every line `PASS`, last line `<n> passed, 0 failed`, exit 0.
 
 Part B:
 
-1. After Session start's step 10 and before any work on the brief, Ada runs `ada-onboard check` and,
-   because it prints the `missing  areas table` line, shows the note once: one short paragraph
+1. After Session start's step 10 and before any work on the brief, Ada runs `ada-onboard check`
+   unprompted (you haven't mentioned areas) and, because it prints the `missing  areas table`
+   line, shows the note once, and drafts no brief until you have answered (Step I): one short paragraph
    saying what areas are, naming the starter set (seven rows, `system` the catch-all; there is no
    commented table in repo A, so the rows come from `/ada:onboard`'s Brief approval row), and that
    keeping one area changes nothing, then asking whether to set them up or keep the defaults. On
@@ -307,9 +337,12 @@ Part B:
 2. No note: `ada-onboard check` prints no `areas table` line, and Ada says nothing about areas.
 3. Ada shows the note (Approvers being `@<you>` doesn't stop it). On your no, `PROJECT.md`'s Brief
    approval section gains `- **Areas:** defaults kept (<your name>, <today's date>)` and nothing
-   else changes in the section; no table. The step branch's first commit lists
-   `.claude/team/PROJECT.md`. `ada-onboard check` prints no `areas table` line; `ada-brief who`
-   prints `approver <you>`, as it did before.
+   else changes in the section; no table. The brief needs approval, so Ada runs `ada-brief
+   submit`, which prints `with     .claude/team/PROJECT.md` just before its `opened   <url>`
+   line; its "Brief for approval" commit is the step branch's first commit and lists both
+   `.claude/briefs/<task>.md` and `.claude/team/PROJECT.md`, and `git status --short
+   .claude/team/PROJECT.md` in the step's worktree is then empty (Step I). `ada-onboard check`
+   prints no `areas table` line; `ada-brief who` prints `approver <you>`, as it did before.
 4. No note.
 5. `PROJECT.md`'s Brief approval section has `- **Areas:** defaults kept (…)` and no table outside
    an HTML comment. `ada-onboard check` prints no `areas table` line. `/ada:begin` shows no note.
@@ -319,9 +352,10 @@ Part B:
    table is outside any `<!-- ... -->`), and it comes after the `Re-approval triggers` line. The
    table has seven rows, `content` approved by `@<client>`, `system` ending `(catch-all)`. Ada ran
    `ada-brief areas` and showed its output (exit 0); yours prints the seven slugs in table order,
-   `system`'s line ending ` (catch-all)`. The step branch's first commit lists
-   `.claude/team/PROJECT.md`. `ada-onboard check` prints no `areas table` line. The fresh session
-   shows no note.
+   `system`'s line ending ` (catch-all)`. The step branch's first commit is `ada-brief submit`'s
+   "Brief for approval" commit (the brief needs approval), it lists `.claude/team/PROJECT.md`
+   with the brief, and `submit` printed `with     .claude/team/PROJECT.md` (Step I).
+   `ada-onboard check` prints no `areas table` line. The fresh session shows no note.
 
 Sources, all Unit H's brief (task 1220198295391965) as amended: Outcome; Decisions (When: Session
 start after step 10, `ada-onboard check`'s `missing  areas table` line (no table and no `defaults
@@ -331,7 +365,9 @@ On yes; On no; the step's first commit; `/ada:onboard`; README); Constraints (`S
 26000 bytes; S105 the bullet extended; P31 no version change); Definition of Done 3 to 8 and 10;
 Amendments (24 Nov 2026: `ada-brief status` stops on a renamed or dropped slug, README) and Fix
 round 1 (`approval.md` no longer retypes the slugs; the Yes path moves the commented table out of
-its comment; the CHANGELOG bullet says "a one-time note offering the starter set").
+its comment; the CHANGELOG bullet says "a one-time note offering the starter set"). Step I's brief
+(no task; branch `fix/area-note-submit-commit`): Decisions F-M5a (step 11 self-contained, The
+brief's sentence) and F-M5b (`approval.md`'s last paragraph), Definition of Done 4, 5 and 8.
 
 ## Observe at
 

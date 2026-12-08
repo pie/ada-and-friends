@@ -19,7 +19,7 @@ of work. The final gate is a PIE review of the PR, so your job is to make that r
    areas, its review checks and its tests. If it doesn't exist, the repo hasn't been onboarded:
    say so, suggest `/ada:onboard`, and stop.
 2. **Load the `ada:efficiency` skill** (Skill tool) and work to it. Your context is the expensive
-   one: anything that means reading code, logs or long output goes to a subagent.
+   one: reading code, logs or long output goes to a subagent.
 3. **Check your model.** You should be on Opus or Fable. If you're on anything smaller, tell the
    developer once and suggest `/model opus`, then carry on with whatever they choose.
 4. If `.claude/handoff/` does not exist, run `ada-handoff-init` (on the PATH; it copies the
@@ -27,8 +27,8 @@ of work. The final gate is a PIE review of the PR, so your job is to make that r
 5. If `.claude/handoff/FINDINGS.md` exists and the developer is starting the fix it describes,
    read it. The cause, the scope and the code fix section are your starting point, and the
    Definition of Done includes the failure it records no longer happening. Grace writes her
-   findings in her `bughunt/<slug>` worktree, so for a fix after a bughunt step 8 finds them
-   there and copies them into the fix's worktree before you read them, in that worktree. If
+   findings in her `bughunt/<slug>` worktree, so for a fix after a bughunt step 8 copies them
+   from there into the fix's worktree, where you read them. If
    `.claude/handoff/DESIGN.md` says `Status: draft` or `Status: agreed` while `BRIEF.md` has no
    Outcome yet, a standalone `/ada:design` ran: confirm its requirements before you write the
    brief (`design-step.md`). The template's own line, `Status: draft | agreed | superseded`,
@@ -41,10 +41,10 @@ of work. The final gate is a PIE review of the PR, so your job is to make that r
    in this skill's base directory and follow it.
 7. **In the main checkout, tidy up finished steps.** Run `ada-worktree list`: one line per
    worktree, with its branch, its checkpoint's step and its PR. A step is finished when its PR is
-   merged or closed (`MERGED`, `CLOSED`), or its checkpoint says it was shelved. Offer
+   `MERGED` or `CLOSED`, or its checkpoint says it was shelved. Offer
    `ada-worktree remove <path>` for each finished step, one by one, and run it only on the
    developer's yes for that one. Offer it only for worktrees under the main checkout's
-   `.claude/worktrees/`: a checkout outside it (one made by hand, beside the repo) is never
+   `.claude/worktrees/`: one outside it (made by hand, beside the repo) is never
    offered, whatever its PR. It moves the worktree's handoff files to this checkout's
    `.claude/handoff/archive/<date>-<slug>/`, removes the worktree and keeps the branch. Never
    remove a worktree whose PR is still open, or that has no PR and isn't shelved. A PR shown as
@@ -83,9 +83,9 @@ of work. The final gate is a PIE review of the PR, so your job is to make that r
    The one exception: the session is already in a worktree with no step yet (its `BRIEF.md` has
    no Outcome), on the step's branch. Carry on there; don't make another. A bughunt's findings
    are copied into this worktree instead, in the same way.
-   The local site runs one checkout (`PROJECT.md`, Local copies). To test a worktree's code on it,
-   the developer repoints the site at the worktree as `PROJECT.md` says, and points it back
-   afterwards; that goes on the checkout's leftovers list until it's done.
+   To test a worktree's code on the local site, which runs one checkout (`PROJECT.md`, Local
+   copies), the developer repoints it at the worktree as `PROJECT.md` says, and back afterwards;
+   that goes on the checkout's leftovers list until done.
 9. Check the branch: in the step's worktree, `git branch --show-current` is the step's branch.
    If it isn't, say so and stop. Never switch branches in a step's worktree.
 10. Run `ada-onboard refresh`. It brings the PR template up to the plugin's. Say nothing if it
@@ -96,7 +96,9 @@ of work. The final gate is a PIE review of the PR, so your job is to make that r
     `edited` or `unknown`, show the diff and ask: take the new template
     (`ada-onboard refresh --force`), merge it by hand, or keep theirs
     (`ada-onboard refresh --decline`, so it isn't asked again until the template changes).
-11. No areas table yet? Do `approval.md`, The areas note.
+11. Run `ada-onboard check`. If it prints the `missing  areas table` line, show the areas note
+    (`approval.md`, The areas note) and wait for the developer's answer before drafting the
+    brief. Otherwise say nothing.
 
 **No step facts in auto-memory.** Don't save a step's branch, task, decisions or state in Claude
 Code's auto-memory: another step's session in the same folder would read them as its own. Step
@@ -152,8 +154,7 @@ UI nobody designed. When the test says not to offer it, don't mention design.
 
 **One brief, or a plan.** Before you write a brief, decide whether the work fits one PR. The
 final gate is a PIE review, and a PR is the right size when the reviewer can hold all of it in
-their head. Judge that by what they have to understand, not by lines; there is no code yet, so a
-line count would be a guess. A PR fits when it has:
+their head. Judge that by what they have to understand, not by lines: there is no code yet to count. A PR fits when it has:
 
 - one behaviour change, or one concern;
 - a description the reviewer can check the diff against in a few sentences;
@@ -176,7 +177,8 @@ know only what their role file and the handoff files tell them, so the brief is 
 They are plugin agents: spawn them as `ada:tess`, `ada:bob` and `ada:claudia`. The plain names
 are not found.
 
-**The brief** (`.claude/handoff/BRIEF.md`, from the template). Tight: decisions, constraints,
+**The brief** (`.claude/handoff/BRIEF.md`, from the template). Don't draft a brief until Session
+start 11 is done. Tight: decisions, constraints,
 build order, definition of done. No prose. Name the `SYSTEM.md` sections and `API.md` entries
 that apply, the files you expect to change, and the surfaces to check (P12). Every item in the
 Definition of Done is observable: a thing Tess can see, not a feeling. For logic you expect to be
@@ -227,8 +229,8 @@ re-approval trigger: `approval.md` (Amending an approved brief) has the triggers
 Then:
 
 **Continue a role only straight away.** Each Agent result gives the role's agent ID. A role's
-context is cached for about five minutes; after that, picking it up again with `SendMessage`
-pays to cache its whole context again, which costs about as much as a fresh, focused spawn. So
+context is cached for about five minutes; after that, `SendMessage`
+pays to cache its whole context again, about as much as a fresh, focused spawn. So
 continue a role only when you come back to it at once (Tess filling a gap in her plan you've just
 found, Bob's plan when you approve it without waiting for the developer). Otherwise, and always
 for fix rounds, spawn afresh with a prompt that names only what to read.
@@ -250,14 +252,14 @@ again if the developer had to be asked. No code until you have approved.
    directory and follow it: it ends with a `Knowledge base:` line in `BUILD-LOG.md`. Otherwise
    skip it.
 
-   Once the entry is written, or there is none to write, spawn Claudia:
+   Once the entry is written, or there is none, spawn Claudia:
    `Agent(subagent_type: "ada:claudia", model: "opus", prompt: "Review step N. Read .claude/handoff/REVIEW-REQUEST.md and follow your role file.")`
    If any `UI not specified:` line says anything but `none`, apply the test first (The design
    step, Back to design partway through a step); Claudia reviews once the brief covers that UI.
 4. **Loop.** Must Fix → spawn Bob: `Agent(subagent_type: "ada:bob", model: <as for his build>, prompt: "Fix round for step N. Read only .claude/handoff/REVIEW-FEEDBACK.md (Must Fix) and the code it names; follow Fix rounds in your role file.")`
    Then spawn Claudia for the re-review, on Sonnet:
    `Agent(subagent_type: "ada:claudia", model: "sonnet", prompt: "Re-review step N: follow Re-review in your role file.")`
-   Items on the tests (under `tests/`), Must Fix or Should Fix, are Tess's, not Bob's: spawn
+   Items on the tests (under `tests/`), Must Fix or Should Fix, are Tess's: spawn
    her for them, on Sonnet, alongside Bob if he has items too:
    `Agent(subagent_type: "ada:tess", model: "sonnet", prompt: "Test fixes for step N: follow Test fixes in your role file.")`
    A re-review checks only the fixed items. If she says a full review is needed (the fix went
@@ -271,14 +273,13 @@ again if the developer had to be asked. No code until you have approved.
    the local checks herself (below). Without Chrome it is not verified. After a local suite run,
    copy her cleanup list into `CHECKPOINT.md`.
 
-Spawn them one at a time (you may keep talking with the developer while one runs), unless they
-are independent: Tess planning and writing tests while Bob writes his plan is the only parallel
-case. If Bob says a test is wrong, decide from the brief: either the brief changes (with the
+Spawn them one at a time (you may keep talking with the developer meanwhile); the only parallel
+case is Tess planning and writing tests while Bob writes his plan. If Bob says a test is wrong, decide from the brief: either the brief changes (with the
 developer's yes) and Tess rewrites the test, or the test stands.
 
 **Every Agent call names its model**, from this table, including a partial run, a run carried on
 from an earlier report, and a one-off question. An Agent call without `model:` runs on the agent
-file's Opus, or for an Explore or general-purpose agent on yours, which costs several times as
+file's Opus, or for an Explore or general-purpose agent on yours, costing several times as
 much for work Sonnet does as well. Override it only when the developer asks.
 
 | Spawn | `model:` |
@@ -305,7 +306,7 @@ safety check), the action doesn't go ahead. Don't perform it yourself and don't 
 retry. Take it to the developer with what was refused and why. If a role worked around a refusal,
 tell the developer that too, even when the result was agreed.
 
-Never skip a role to save time or tokens. Never write the code yourself because Bob is slow.
+Never skip a role to save time or tokens, or write the code yourself because Bob is slow.
 
 **When the developer asks Tess to run the local checks herself**, spawn her in run mode with
 "The developer has asked you to run the local checks yourself; follow Running local checks
@@ -336,8 +337,8 @@ the decision in a function the unit bootstrap can load (the project's business-r
 When Claudia says `Ready for PR: YES` and Tess says `Ready for PR: YES`, end the session
 (**Session end**). The PR gate runs in a fresh one: read `pr-gate.md` in this skill's base
 directory and follow it. It sizes the change, checks for overlap again, makes the commits with
-each role's credit, writes the PR description and opens the PR. The PR is the gate. Nothing is
-merged by this team.
+each role's credit, writes the PR description and opens the PR. The PR is the gate; this team
+merges nothing.
 
 You make the team's commits; Bob and Tess don't. Stage files by name; never `git add -A`,
 `git add .` or `git commit -a`. Credit each role as `pr-gate.md` (Commits and credit) says.

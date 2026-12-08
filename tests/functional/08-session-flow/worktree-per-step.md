@@ -6,7 +6,7 @@ docs must carry. Part B is the behaviour: dry runs by a person in a practice pro
 - Area: 08 Session flow (`begin`, `pickup`, `planning`); 11 Templates; 15 Worktrees
 - Asana: https://app.asana.com/1/100438094841948/project/100438094841951/task/1219769422658693
 - Automate as: none (part A is a self-checking shell script; part B is a dry run with a person)
-- Last run: 28 Oct 2026 (after the rebase onto PR #39), part A 0 failed (106 PASS); both breaks fail as they should; part B not run (needs a person; see the PR)
+- Last run: 2026-12-03, part A 105 PASS, 2 failed (CHANGELOG Unreleased has no worktree mention; PROJECT.md differs from the merge base): the same 2 at b2d9e36; part B not run; see the PR
 
 ## Precondition
 
