@@ -37,8 +37,12 @@ Releasing in DEVELOPING.md).
   offering the starter set in `/ada:begin`: the answer is written into `PROJECT.md` (the table, or
   the `defaults kept` line, which `/ada:onboard` also writes when the developer keeps one area),
   and `ada-onboard check` prints `missing  areas table …` until it is.
+  `/ada:begin` always checks for the note before it drafts a brief.
   Ada then writes the areas each brief touches on its
   `Areas:` line and your login on `Author:`, and asks only those areas' approvers, naming them.
+  `ada-brief submit` commits the step's uncommitted `.claude/team/PROJECT.md` with the brief
+  (printing `with     .claude/team/PROJECT.md`), so the draft PR carries the areas the brief was
+  judged against.
   You need no approval for the areas you approve, and Trusted approves every area. If you
   approve an area, add its `approved:<slug>` label to the draft PR. An amendment comes back to
   you only when it touches your area, and Iris's designs go to the design area's approvers.

@@ -79,8 +79,12 @@
 #       the catch-all sent back by this submit's change). It lists each such area's label, why,
 #       and its approvers, then the added Amendments rows of the first area kept through
 #       "allowed". A repeat submit changes nothing and posts no comment.
+#       On the current branch, an uncommitted change to .claude/team/PROJECT.md (staged or not,
+#       tracked or new) is committed with the brief, and "with     .claude/team/PROJECT.md" is
+#       printed before the "opened" or "updated" line, only when that commit is made.
 #       With <branch> (a planned unit's branch that isn't checked out), the brief is
-#       .claude/handoff/plan/<task-id>.md and is committed to <branch> without a checkout.
+#       .claude/handoff/plan/<task-id>.md and is committed to <branch> without a checkout;
+#       a brief for another branch never takes PROJECT.md.
 #       A brief whose "Plan:" line names a plan file takes .claude/handoff/plan/PLAN.md with it,
 #       committed there and shown under the brief. The plan/ folder is the main checkout's
 #       (ada-worktree main), wherever this runs. A brief whose <base-branch> has its own brief
@@ -1300,10 +1304,18 @@ submit)
 		cp "$src" "$file"
 		paths=("$file")
 		if [ -n "$plan_src" ]; then cp "$plan_src" "$plan"; paths+=("$plan"); fi
+		# Any uncommitted change to PROJECT.md (the areas edit from /ada:begin, approval.md, The
+		# areas note) is committed with the brief the approver sees, not left in the working
+		# tree. Staged or not, tracked or new.
+		with_project=''
+		if [ -n "$(git status --porcelain -- .claude/team/PROJECT.md)" ]; then
+			paths+=(.claude/team/PROJECT.md); with_project=1
+		fi
 		git add -- "${paths[@]}"
 		if ! git diff --cached --quiet -- "${paths[@]}"; then
 			git commit -q -m "Brief for approval: $title" \
 				-m 'Co-Authored-By: Ada (Claude Code) <ada@ada.pie.co.de>' -- "${paths[@]}"
+			[ -z "$with_project" ] || echo 'with     .claude/team/PROJECT.md'
 		fi
 		out="$(git push -q -u origin HEAD 2>&1)" || die "push failed: $out"
 	else

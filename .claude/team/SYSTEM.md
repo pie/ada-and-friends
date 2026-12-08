@@ -44,7 +44,7 @@ State the scripts read and write, in an onboarded project:
 
 | State | Written by | Read by |
 |---|---|---|
-| `.claude/team/PROJECT.md` "Brief approval" section (`**Approvers:**`, `**Trusted:**`, optional `**Re-approval triggers:**`, optional `**Areas:** defaults kept (<name>, <date>)` (read only by `ada-onboard check`; `policy()` and `read_areas()` ignore it), optional areas table `\| Area \| Slug \| Approved by \|`; the repo template has the seven starter rows inside an HTML comment, where they are ignored) | the developer; `/ada:onboard` offers the starter table to edit and writes the agreed one out of the comment, or the `defaults kept` line when they keep one area; `/ada:begin` offers it once to a project with neither (`begin/approval.md`, The areas note) | `ada-brief` `policy()` (`bin/ada-brief:225-241`) reads Approvers and Trusted, and checks the optional areas table through `read_areas()`, which `areas` and `who <area>` read; `ada-onboard check` (`bin/ada-onboard:355-362`) reads the `defaults kept` line; Ada runs `ada-brief areas` and `who <area>...` (`skills/begin/approval.md`, Getting the brief approved; `design-step.md` for the design area's approvers) and reads the triggers (Amending an approved brief) |
+| `.claude/team/PROJECT.md` "Brief approval" section (`**Approvers:**`, `**Trusted:**`, optional `**Re-approval triggers:**`, optional `**Areas:** defaults kept (<name>, <date>)` (read only by `ada-onboard check`; `policy()` and `read_areas()` ignore it), optional areas table `\| Area \| Slug \| Approved by \|`; the repo template has the seven starter rows inside an HTML comment, where they are ignored) | the developer; `/ada:onboard` offers the starter table to edit and writes the agreed one out of the comment, or the `defaults kept` line when they keep one area; `/ada:begin` offers it once to a project with neither (`begin/approval.md`, The areas note) | `ada-brief` `policy()` (`bin/ada-brief:229-245`) reads Approvers and Trusted, and checks the optional areas table through `read_areas()`, which `areas` and `who <area>` read; `ada-onboard check` (`bin/ada-onboard:355-362`) reads the `defaults kept` line; Ada runs `ada-brief areas` and `who <area>...` (`skills/begin/approval.md`, Getting the brief approved; `design-step.md` for the design area's approvers) and reads the triggers (Amending an approved brief) |
 | `PROJECT.md` `**Branch from:**` / `**PR into:**` | the developer | `ada-plan` (`bin/ada-plan:75-93`, `111`); `ada-brief overlap` (`branches()`) |
 | `.claude/handoff/*.md` (BRIEF, BUILD-LOG, CHECKPOINT, DESIGN, FINDINGS, REVIEW-*, TEST-*), one set per checkout: the main checkout and each step's worktree | `ada-handoff-init` copies; roles fill (DESIGN: Iris) | the roles (DESIGN only when it says `Status: agreed`) |
 | `CHECKPOINT.md` `- Branch:` (the branch alone) and `- Worktree:` | Ada, at session end | `ada-worktree check` (`Branch:`), `ada-worktree list` (`Step:`); `/ada:begin` and `/ada:pickup` run `check` before reading the checkpoint |
@@ -54,12 +54,12 @@ State the scripts read and write, in an onboarded project:
 | `DESIGN.md` at the repo root: the project's design system, in the DESIGN.md format (spec `version: alpha`: YAML front matter tokens, then the spec's 8 `##` sections). Committed in the PR of the step that builds from the design | Iris, from `templates/DESIGN.md`, when a design is agreed: created if missing, else new tokens added; an existing token changed or removed only with the developer's yes, recorded in the handoff `DESIGN.md`. Linted with the version pinned in `skills/design/SKILL.md` (Write DESIGN.md) when `npx` is available | Iris first (Look first); Bob, Claudia and Tess for token values; `/ada:onboard` sets `Design guide: DESIGN.md` when it exists |
 | `.claude/handoff/archive/<name>/` | `ada-handoff-init --archive` / `--archive-plan` (`bin/ada-handoff-init:25-51`); `ada-worktree remove`, into the main checkout's, as `<YYYY-MM-DD>-<slug>/` | people |
 | `.claude/handoff/plan/PLAN.md` and `plan/<task>.md`, in the main checkout only (the first entry of `git worktree list --porcelain`, printed by `ada-worktree main`) | `ada-plan init` / `briefs` (`bin/ada-plan:58-64`, `225-248`); Ada adds "Building in `<worktree path>`; the live brief is there." under a unit's title when its build starts | `ada-plan`, `ada-brief submit`, `ada-handoff-init --archive-plan`, from any worktree |
-| `.claude/briefs/<task>.md`, `.claude/briefs/<epic>-plan.md` (committed) | `ada-brief submit` (`bin/ada-brief:1288-1318`) | `ada-brief status`/`body`/`submit` via `git show` and `git log` (`git_show()`, `bin/ada-brief:290-292`; `approved_version()`, `:459-463`; `since`, `:1425`) |
-| `brief-approved` label on the draft PR (a brief without `Areas:`), or one `approved:<slug>` label per area on `Areas:` | `submit` creates them (`create_labels`); an approver adds their area's, by hand; `submit` removes `brief-approved` when re-approval is needed (`bin/ada-brief:1347`), and only the labels of the areas an amendment sends back | `approval()` (`bin/ada-brief:589-600`), from `status`'s path for a brief without `Areas:` (`:1482-1509`), `area_state()` (`:680-722`) and `submit` (`after_submit`, `:1005-1118`) |
-| Amendments table of the brief (five columns: `Date`, `What changed (old → new)`, `Why (evidence)`, `Re-approval`, `Agreed by`) | Ada, with the developer's yes (`templates/handoff/BRIEF.md`) | `compare()` (`bin/ada-brief:370-391`); `render_body` (`amendments_table()`, `:321-329`); Claudia and Tess read `Agreed by` |
+| `.claude/briefs/<task>.md`, `.claude/briefs/<epic>-plan.md` (committed) | `ada-brief submit` (`bin/ada-brief:1292-1330`) | `ada-brief status`/`body`/`submit` via `git show` and `git log` (`git_show()`, `bin/ada-brief:294-296`; `approved_version()`, `:463-467`; `since`, `:1437`) |
+| `brief-approved` label on the draft PR (a brief without `Areas:`), or one `approved:<slug>` label per area on `Areas:` | `submit` creates them (`create_labels`); an approver adds their area's, by hand; `submit` removes `brief-approved` when re-approval is needed (`bin/ada-brief:1359`), and only the labels of the areas an amendment sends back | `approval()` (`bin/ada-brief:593-604`), from `status`'s path for a brief without `Areas:` (`:1494-1521`), `area_state()` (`:684-726`) and `submit` (`after_submit`, `:1009-1122`) |
+| Amendments table of the brief (five columns: `Date`, `What changed (old → new)`, `Why (evidence)`, `Re-approval`, `Agreed by`) | Ada, with the developer's yes (`templates/handoff/BRIEF.md`) | `compare()` (`bin/ada-brief:374-395`); `render_body` (`amendments_table()`, `:325-333`); Claudia and Tess read `Agreed by` |
 | A brief's `Areas: <slug>, ...` and `Author: @<login>` header lines (after `Approval:`; the template's `<…>` prompts read as none) | Ada (`skills/begin/approval.md`, Getting the brief approved): `Areas:` from what the brief changes, checked against `ada-brief areas`, left as the prompt with no areas table; `Author:` from `gh api user`, always; an amendment adds an area it sends the brief back to (Amending an approved brief) | `ada-brief` `brief_areas()` and `brief_author()` (in `brief_py()`), for `submit` (labels, area path), `status` (area path; `Author:` for the exemption), `body` (one line per area) and `compare` (the `areas:` line) |
-| PR comment listing the Amendments rows added since approval | `submit`, when the approval is kept (`allowed_comment()`, `bin/ada-brief:1016-1027`, in `after_submit`; posted at `:1340`) | the approver |
-| `<!-- ada-brief: <path> -->` marker in the PR body | `render_body` (`bin/ada-brief:892`) | `ada-brief status` (`bin/ada-brief:1420-1423`) |
+| PR comment listing the Amendments rows added since approval | `submit`, when the approval is kept (`allowed_comment()`, `bin/ada-brief:1020-1031`, in `after_submit`; posted at `:1352`) | the approver |
+| `<!-- ada-brief: <path> -->` marker in the PR body | `render_body` (`bin/ada-brief:896`) | `ada-brief status` (`bin/ada-brief:1432-1435`) |
 | `.claude/team/.template-hashes` (`<copied\|declined\|removed> <sha256> <path>`; `removed` marks a template the project deleted, with the sha its line held) | `ada-onboard files` / `refresh` (`bin/ada-onboard:84-110`) | `ada-onboard files` and `refresh` |
 | `.claude/settings.json` | `ada-onboard settings` (`bin/ada-onboard:258-325`) | Claude Code |
 | `.claude/team/prod.env` | the developer | `prod-wp`; `ada-onboard settings` (SSH host to deny, `bin/ada-onboard:259-262`) |
@@ -164,16 +164,16 @@ issue?" names the entry that matched and the file written or updated.
 
 How it works:
 
-- `who` with no arguments (`bin/ada-brief:1243-1257`): reads `PROJECT.md` through `policy()`
-  (`:225-241`), which runs `brief_py`'s readers: `approval_section()` finds `## Brief approval`
+- `who` with no arguments (`bin/ada-brief:1247-1261`): reads `PROJECT.md` through `policy()`
+  (`:229-245`), which runs `brief_py`'s readers: `approval_section()` finds `## Brief approval`
   with a regex, and `logins()` the `- **Approvers:**` / `- **Trusted:**` bullets. A value starting
   `none` means empty; otherwise every `@login` is taken, lowercased. Other bullets in the section,
   such as `- **Re-approval triggers:**`, are not read. `policy()` also runs `read_areas()`, so a bad
   areas table stops `who`, `status`, and `submit` to an existing PR (after its push), with exit 2.
-  No section prints `not-needed` plus the `NO_SECTION` warning on stderr (`:219`, `:1245`). Then
-  `gh api user` gives the login (`me()`). `ADA_BRIEF_REQUIRE=1` forces `required` (`:1251`).
+  No section prints `not-needed` plus the `NO_SECTION` warning on stderr (`:223`, `:1249`). Then
+  `gh api user` gives the login (`me()`). `ADA_BRIEF_REQUIRE=1` forces `required` (`:1255`).
 - The areas table (`| Area | Slug | Approved by |`) in the Brief approval section is read by
-  `read_areas()` (`:577-588`) and checked by `table_areas()` (`:516-571`). `read_areas()` passes
+  `read_areas()` (`:581-592`) and checked by `table_areas()` (`:520-575`). `read_areas()` passes
   the section through `strip_comments(..., keep_newline=True)` first, so a table inside an HTML
   comment is ignored and a line ending in a comment stays its own line rather than joining the
   table's header (`approved_sections()`, `amendments()` and `show()` call it without
@@ -185,13 +185,13 @@ How it works:
   `implicit_areas()`'s, label `approved:<slug>`. No table gives `implicit_areas()` with the
   Approvers line; no section, with no approvers. The first problem stops with `ada-brief: <message>`
   (exit 2 through the caller's `|| exit 2`).
-- `areas` (`:1258-1261`) and `who <area>...` (`:1232-1241`) run `area_report` (`:1155-1207`). `areas`
+- `areas` (`:1262-1265`) and `who <area>...` (`:1236-1245`) run `area_report` (`:1159-1211`). `areas`
   needs no `gh`. `who <area>...` runs it twice: first with no login, which prints `not-needed`
   when no named area has an approver (no `gh` needed); otherwise again with `me()`'s login.
   Ada runs both (`skills/begin/approval.md`, Getting the brief approved; `design-step.md` for
   the design area's approvers; `ada:planning` step 6), and `/ada:onboard` runs `areas` on the
   table it writes.
-- `brief_py()` (`:278-743`) prints the Python that reads briefs and PROJECT.md's Brief approval
+- `brief_py()` (`:282-747`) prints the Python that reads briefs and PROJECT.md's Brief approval
   section, shared by `policy()`, `render_body`, `after_submit`, `area_labels`, `area_report`,
   `status` and `compare`: each runs `{ brief_py; cat <<'PY' ... PY; } | py -`. It holds
   `strip_comments()`, `split()` and `table_rows()` (what a section and a table data row are),
@@ -200,14 +200,14 @@ How it works:
   `areas_table()` (the table with comments stripped; `None` without one), `read_areas()`,
   `approval()`, `parse_time()`, `counts_for()` (an area's Approved by logins
   plus Trusted: who counts for it) and `area_state()`.
-- `compare <approved> <current>` (`:1522-1549`, rules in `compare()`, `:370-391`): offline. `same`
+- `compare <approved> <current>` (`:1534-1561`, rules in `compare()`, `:374-395`): offline. `same`
   when the files match after each line is right-stripped (a CR too) and blank lines at the end are
   dropped. Otherwise the added rows are the Amendments data rows of `<current>` not in
   `<approved>`, as cell lists, counted as a multiset. The first added row, in table order, with
-  Re-approval `needed: <trigger>`, no `Agreed by`, or no `not needed` (`row_problem()`, `:358-369`;
+  Re-approval `needed: <trigger>`, no `Agreed by`, or no `not needed` (`row_problem()`, `:362-373`;
   a row of other than five cells has no Re-approval) gives `reapprove <reason>`. Then, with no
   added row, a change to Decisions or Constraints less its `- Out of scope:` bullet and that
-  bullet's indented lines (`approved_sections()`, `:338-353`, comments stripped) gives
+  bullet's indented lines (`approved_sections()`, `:342-357`, comments stripped) gives
   `reapprove approved section changed with no amendment recorded`. Else `allowed`, followed by
   the added rows. Exit 0 for all three; 2 on usage or an unreadable file. After `reapprove`, when
   `<current>` has an `Areas:` header line, a second line `areas: <slug>, ...`
@@ -221,20 +221,21 @@ How it works:
   `Areas:` line holding only commas is none too, and prints only the first line as well.
   `brief_author()` reads `Author: @<login>` (lowercased; `None` unless the value is one
   `@login`), which `status` reads on its area path.
-- The approved version (`approved_version()`, `:459-463`): `git log -1 --until=<label time>
+- The approved version (`approved_version()`, `:463-467`): `git log -1 --until=<label time>
   <ref> -- <brief>`, then `git show`. The label time is the last `labeled` event's `created_at`
-  (`approval()`, `:589-600`, which returns nothing unless the label is on the PR).
-- `submit` (`:1263-1359`): validates names (`:1264-1272`), refuses `production`, `next-release`,
-  `review`, `main`, `master` (`:1272`). If the base branch has its own PR, the base's brief must be
+  (`approval()`, `:593-604`, which returns nothing unless the label is on the PR).
+- `submit` (`:1267-1371`): validates names (`:1268-1276`), refuses `production`, `next-release`,
+  `review`, `main`, `master` (`:1276`). If the base branch has its own PR, the base's brief must be
   `approved`, `not-needed` or `not-submitted` first, by calling itself as `"$here/ada-brief" status "$base"`
-  (`:1280-1286`). On the current branch it copies `BRIEF.md` (and the plan) into `.claude/briefs/`,
-  commits only those paths, pushes (`:1298-1308`). For another branch it commits without a checkout
-  through a throwaway index and `git commit-tree` / `git update-ref` (`commit_to`, `:1211-1225`),
-  refusing a branch checked out in another worktree (`:1310-1313`). It creates its labels if missing
-  (`area_labels` and `create_labels`, `:1320-1321`) and renders the PR body (`:1322-1323`). On a new branch it opens a draft PR (`:1354-1357`,
-  prints `opened   <url>`). On an existing PR it runs `policy()` and `after_submit` (`:1005-1118`),
+  (`:1284-1290`). On the current branch it copies `BRIEF.md` (and the plan) into `.claude/briefs/`,
+  commits only those paths, plus `.claude/team/PROJECT.md` when it has uncommitted changes (printing
+  `with     .claude/team/PROJECT.md`), pushes (`:1302-1320`). For another branch it commits without a checkout
+  through a throwaway index and `git commit-tree` / `git update-ref` (`commit_to`, `:1215-1229`),
+  refusing a branch checked out in another worktree (`:1322-1325`). It creates its labels if missing
+  (`area_labels` and `create_labels`, `:1332-1333`) and renders the PR body (`:1334-1335`). On a new branch it opens a draft PR (`:1366-1369`,
+  prints `opened   <url>`). On an existing PR it runs `policy()` and `after_submit` (`:1009-1122`),
   which compares the approved version on `origin/<branch>` with the brief just pushed, when the
-  label is on and was added by an approver, and prints an action (`:1324-1353`):
+  label is on and was added by an approver, and prints an action (`:1336-1365`):
   - `keep` (`same` or `allowed`, PR body text unchanged): nothing changes on the PR. For
     `allowed` this is a repeat of a submit that already replaced the body and posted the comment.
   - `patch` (`same`, body differs, e.g. the plan in it changed): PATCH the body.
@@ -249,14 +250,14 @@ How it works:
   `updated  <url> (approval reset: <slug>, ...)`, the areas that need approval and have no label
   that counts afterwards, or `(approval kept)`. Ada reads all three forms
   (`skills/begin/approval.md`, Amending an approved brief).
-- `status` (`:1361-1520`): the PR body's marker names the brief path (`:1420-1423`); `since` is the
-  committer date of the last commit touching it on the pushed branch (`:1425`). If the label is on
+- `status` (`:1373-1532`): the PR body's marker names the brief path (`:1432-1435`); `since` is the
+  committer date of the last commit touching it on the pushed branch (`:1437`). If the label is on
   and was last added by an approver (`approval()`): at or after `since`, `approved`; before it,
   `since_approval()` on the pushed branch, where `same` or `allowed` prints `approved @<login>
   <time>` and a second line `amended since approval; no re-approval needed`, and `reapprove
   <reason>` adds the note `@<login> approved an earlier version; the brief has changed since:
-  <reason>` (`:1482-1509`). Otherwise `changes-requested` if any approver review, line comment or PR
-  comment is newer than `since`, else `waiting` (`:1510-1516`).
+  <reason>` (`:1494-1521`). Otherwise `changes-requested` if any approver review, line comment or PR
+  comment is newer than `since`, else `waiting` (`:1522-1528`).
   `gh pr view` also gives the PR's `author` (its opener). `policy()` `missing`, or `none` with
   no areas table, still prints `not-needed` before any `gh pr view`: which brief is the PR's is
   known only from the PR body's marker, so no brief can be read first. `none` with a table
@@ -264,8 +265,8 @@ How it works:
   approval is read (no PR, no marker, the brief not pushed, no `Areas:` on the pushed brief) is
   then `not-needed`. The pushed brief's
   `Areas:` line (`brief_areas()`) picks the path: without one, the path above, unchanged; with
-  one, the area path (`:1437-1480`). It reads the areas with `read_areas()`, exits 2 on a slug
-  the project doesn't list, and runs `area_state()` (`:680-723`) for each slug in `Areas:`
+  one, the area path (`:1449-1492`). It reads the areas with `read_areas()`, exits 2 on a slug
+  the project doesn't list, and runs `area_state()` (`:684-727`) for each slug in `Areas:`
   order: `not needed` when the exempt author or no approver; `approved` when the area's
   `approved:<slug>` label was last added by a login in `counts_for()`, at or after `since`, or
   before it with the area left out of `reapprove_areas()` (the `catch-all` token mapped to the
@@ -280,11 +281,11 @@ How it works:
   <time>`, `waiting (@a, @b)`, `changes-requested`, `not needed (@<author> approves it)`, `not
   needed (no approvers)`) are read by Ada (`skills/begin/approval.md`, Getting the brief
   approved) and by `/ada:pickup` step 4.
-- `ready` (`:1560-1571`): PATCHes title and body, keeps the Asana block, `gh pr ready`.
-- `render_body` (`:752-961`) parses the brief's headings and bullets and the plan's Units table,
-  and calls `gh pr list` once per unit (`:815-818`). The Amendments table keeps its column count:
+- `ready` (`:1572-1583`): PATCHes title and body, keeps the Asana block, `gh pr ready`.
+- `render_body` (`:756-965`) parses the brief's headings and bullets and the plan's Units table,
+  and calls `gh pr list` once per unit (`:819-822`). The Amendments table keeps its column count:
   five columns if any row has five cells (a four-cell row then gets an empty Re-approval), else
-  the old four (`amendments_table()`, `:321-329`). A filled `Overlaps:` header
+  the old four (`amendments_table()`, `:325-333`). A filled `Overlaps:` header
   line becomes `> Overlaps with work in flight: …` in the note to the approver; without the line
   the body is as before.
 - `overlap [<file>...]`: `branches()` reads `Branch from` and `PR into` from `PROJECT.md` with
@@ -310,22 +311,22 @@ Traps:
 
 - **Rows are compared as text, not mapped to changes.** Once an agreed `not needed` row has been
   added since approval, a later change to Decisions or Constraints with no row of its own still
-  gives `allowed` (`compare()`, `:370-391`). Claudia's review checks each change has its row.
-- **Approval time is the committer date.** `since` uses `%cI` (`last_change()`, `:621-623`) and the approved version
-  uses `git log --until` (`:459-464`), so rebasing or amending the brief commit moves both: an
+  gives `allowed` (`compare()`, `:374-395`). Claudia's review checks each change has its row.
+- **Approval time is the committer date.** `since` uses `%cI` (`last_change()`, `:625-627`) and the approved version
+  uses `git log --until` (`:463-468`), so rebasing or amending the brief commit moves both: an
   earlier label stops counting, or no approved version is found and approval is reset.
-- **`status <branch>` reads `origin/<branch>`** (`:1384`) and never fetches, so a stale
+- **`status <branch>` reads `origin/<branch>`** (`:1396`) and never fetches, so a stale
   remote-tracking ref gives an old `since` and an old brief to compare.
 - **One page only.** Every GitHub list is fetched with `per_page=100`, no paging (`gh()`,
-  `:471-472`); a PR with over 100 events or comments would miss later ones. `flat()` is a no-op
+  `:475-476`); a PR with over 100 events or comments would miss later ones. `flat()` is a no-op
   left for this.
 - **PR edits go through `gh api`, not `gh pr edit`,** which fails before gh 2.50 (header,
-  `:189-190`). Keep it that way.
-- **`gh pr create` errors are swallowed** (`:1355`, `2>/dev/null`): only "couldn't open the draft
+  `:193-194`). Keep it that way.
+- **`gh pr create` errors are swallowed** (`:1367`, `2>/dev/null`): only "couldn't open the draft
   PR" reaches the user.
 - **The first line of `status` is an interface** read by `/ada:begin` (`skills/begin/approval.md`, Getting the brief approved),
-  by `submit`, for a part's base (`:1280-1286`), and by `ada-plan status` (`bin/ada-plan:312`). Don't change its words.
-- **The Asana block** is found by a fixed English sentence (`:972`); if Asana changes it, the
+  by `submit`, for a part's base (`:1284-1290`), and by `ada-plan status` (`bin/ada-plan:312`). Don't change its words.
+- **The Asana block** is found by a fixed English sentence (`:976`); if Asana changes it, the
   block is dropped on the next description replace.
 - **`overlap`'s first line is an interface** read by `/ada:begin`, as are its group headings,
   ` touches: ` and `unknown (`. Change them only with the begin skill.
@@ -338,10 +339,10 @@ Traps:
   current branch is left out, even one from a fork.
 - **`overlap` with the same `Branch from` and `PR into`** has nothing waiting to ship, by
   construction: the range is empty.
-- Parsing depends on template wording: `# Brief…:` title (`:781`, `:1289`), `Plan:` line pointing
-  at `.claude/briefs/<id>-plan.md` (`:802`, `:1292`), `- Out of scope:` / `- Expected review:`
-  bullets under `## Constraints` (`:788-796`), `- [ ]` Definition of Done items (`:797`), the
-  `Overlaps:` line (`:786`, `:900`), the `Areas:` and `Author:` header lines (`header_value()`;
+- Parsing depends on template wording: `# Brief…:` title (`:785`, `:1293`), `Plan:` line pointing
+  at `.claude/briefs/<id>-plan.md` (`:806`, `:1296`), `- Out of scope:` / `- Expected review:`
+  bullets under `## Constraints` (`:792-800`), `- [ ]` Definition of Done items (`:801`), the
+  `Overlaps:` line (`:790`, `:904`), the `Areas:` and `Author:` header lines (`header_value()`;
   a value starting `<`, the template's prompt, is none). A change
   to `templates/handoff/BRIEF.md` can silently empty parts of the PR body.
 
@@ -556,7 +557,7 @@ Traps:
   (`DEVELOPING.md:15-22`). Template lookups follow the script's own location (`bin/ada-onboard:68`,
   `:179`, `bin/ada-handoff-init:20`, `bin/ada-plan:39, 43`).
 - **Flags.** `ADA_BRIEF_REQUIRE=1` makes everyone `required` for a dry run (`bin/ada-brief:25-26`,
-  `:1251`). `prod-wp` reads `PROD_*` from `.claude/team/prod.env`, overridable by environment
+  `:1255`). `prod-wp` reads `PROD_*` from `.claude/team/prod.env`, overridable by environment
   (`bin/prod-wp:19-30`). No production server exists for this repo, so `prod-wp` is never used here.
   `presstest` reads `LOCAL_URL` and `PRESSTEST_*` from `.claude/team/local.env`, likewise
   overridable, passes each `PRESSTEST_ENV_<NAME>` line to a local run as `<NAME>` (not to staging; the project's tests mustn't print the values;
@@ -577,13 +578,13 @@ Traps:
   3.8+ (written for 3.8, only run on 3.12), `git`, `gh` logged in. Windows Git Bash expected but
   not tested. How the scripts cope:
   - Python is found as `python3`, `python` or `py -3`, each tried with a version check, which skips
-    the Microsoft Store stub (`bin/ada-brief:207-213`; same block in `ada-onboard:69-78`,
+    the Microsoft Store stub (`bin/ada-brief:211-217`; same block in `ada-onboard:69-78`,
     `ada-plan:45-52`, `ada-size:41-49`).
-  - Python output has `\r` stripped (`bin/ada-brief:214-215`, `bin/ada-plan:92-93, 103`, `bin/ada-size:72`);
+  - Python output has `\r` stripped (`bin/ada-brief:218-219`, `bin/ada-plan:92-93, 103`, `bin/ada-size:72`);
     files are written with `newline='\n'`.
-  - No `mapfile` (bash 3.2): a `while read` loop instead (`bin/ada-brief:1243`, `:1332`); CHANGELOG
+  - No `mapfile` (bash 3.2): a `while read` loop instead (`bin/ada-brief:1247`, `:1344`); CHANGELOG
     0.3.0 records the bug this fixed (`CHANGELOG.md:191-192`).
-  - Empty arrays are guarded before `"${arr[@]}"` under `set -u` (`bin/ada-brief:1253`,
+  - Empty arrays are guarded before `"${arr[@]}"` under `set -u` (`bin/ada-brief:1257`,
     `bin/ada-size:58`), which bash before 4.4 treats as unbound.
 
 ## What `ada-clock install` changes outside the repo
@@ -627,16 +628,16 @@ How it works:
 ## Known gotchas
 
 - The scripts `cd` to the repo root (`git rev-parse --show-toplevel`) and die outside a repo
-  (`bin/ada-brief:202-203` and the same in each); `ada-handoff-init` falls back to `pwd`
+  (`bin/ada-brief:206-207` and the same in each); `ada-handoff-init` falls back to `pwd`
   (`bin/ada-handoff-init:21`). In a worktree, the root is the worktree's, so its handoff files
   are its own. The plan is the exception: `ada-plan`, `ada-brief submit`'s plan paths and
   `ada-handoff-init --archive-plan` use the main checkout's (`ada-worktree main`).
 - A script that runs a sibling script works out its own folder (`here=`) before that `cd`
-  (`bin/ada-brief:200-201`), because a relative `$0` resolves against the folder it was started
+  (`bin/ada-brief:204-205`), because a relative `$0` resolves against the folder it was started
   from. `ada-brief` runs `"$here/ada-worktree"` and `"$here/ada-brief"`, and `ada-onboard check`
   runs `"$here/ada-brief"` (`bin/ada-onboard:327-328`, `:354`), never `$0`.
-- Exit code 2 is every script's usage or precondition failure (`die`, e.g. `bin/ada-brief:199`).
-- `ada-brief who` with no Brief approval section succeeds with `not-needed` (`bin/ada-brief:1245`):
+- Exit code 2 is every script's usage or precondition failure (`die`, e.g. `bin/ada-brief:203`).
+- `ada-brief who` with no Brief approval section succeeds with `not-needed` (`bin/ada-brief:1249`):
   a missing section means no approval, not an error.
 - `ada-size` counts everything under `.claude/` as docs and `tests/` as tests (`bin/ada-size:92-104`);
   `bin/` scripts have no extension, so their `#` comments count as code, not comments

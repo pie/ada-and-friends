@@ -136,5 +136,7 @@ keep the defaults.
 - **No.** Add `- **Areas:** defaults kept (<name>, <date>)` after the Trusted line, with the
   name from `git config user.name` and today's date, written like `4 Nov 2026`.
 
-Either edit goes in the step's first commit, as a refreshed PR template does (Session start 10).
-The next session finds the table or the line, so the note doesn't return.
+When the brief is submitted for approval, `ada-brief submit` commits `PROJECT.md` with the brief,
+so the approver sees the areas table (or the `defaults kept` line) the brief was judged against;
+otherwise the edit goes in the step's first commit, as a refreshed PR template does (Session
+start 10). The next session finds the table or the line, so the note doesn't return.
