@@ -5,7 +5,7 @@
   `area` lines)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1219937425454517
 - Automate as: none (part A is a self-checking shell script; parts B, C and D are dry runs for a person)
-- Last run: 2026-11-23, Part A 0 failed (39 PASS) on the host; Parts B, C, D not run; see the PR
+- Last run: 2026-12-03, Part A 0 failed (39 PASS) on the host; Parts B, C, D not run; see the PR
 
 ## Precondition
 

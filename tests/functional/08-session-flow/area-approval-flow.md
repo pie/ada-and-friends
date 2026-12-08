@@ -9,7 +9,7 @@ touched needs no approval. A project with no areas table keeps today's `brief-ap
   approval (the readers of `who <area>`, `status`'s `area` lines)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1220198325269356
 - Automate as: none (part A is a self-checking shell script; part B is a dry run for a person)
-- Last run: 2026-11-25, Part A 28 PASS, 0 failed on the host, Docker bash 3.2 and Python 3.8 (BASE c79ff45); Part B not run; see the PR
+- Last run: 2026-12-03, Part A 28 PASS, 0 failed on the host; Part B not run; see the PR
 
 ## Precondition
 

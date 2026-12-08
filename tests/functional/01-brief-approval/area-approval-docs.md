@@ -10,12 +10,13 @@ points at the line it describes.
   TEST-AREAS rows); 11 Templates (the repo `PROJECT.md` template's wording)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1220198325269356
 - Automate as: none (part A is a self-checking shell script; part B is read by a person)
-- Last run: 2026-11-23, Part A 87 passed, 0 failed; Part B not run; see the PR
+- Last run: 2026-12-03, Part A 87 PASS, 0 failed on the host (scope check pinned to c79ff45..7df1dc1); Part B not run; see the PR
 
 ## Precondition
 
 - This checkout (`REPO`) with the change in its working tree, and `origin/add/brief-approval-by-area`
-  (`BASE`, the branch the step's PR goes into) fetched.
+  (`BASE`, the branch the step's PR goes into) fetched. Commits `c79ff45` and `7df1dc1` (this unit)
+  in its history.
 - `git`, `python3` (3.8+), `mktemp`, `awk`. No network, no GitHub login.
 
 ## Steps
@@ -34,7 +35,9 @@ points at the line it describes.
 # Unit E: the docs for brief approval by area, the line references to ada-brief, and the step's
 # scope. PASS/FAIL per check; exit 1 if any FAIL, 2 on SETUP FAIL.
 # Env: REPO (this checkout; default the repo of the current folder), BASE (the branch the step's
-#      PR goes into; default origin/add/brief-approval-by-area), KEEP=1 (keep the scratch folder).
+#      PR goes into; default origin/add/brief-approval-by-area), UNIT_BASE and UNIT_END (this unit's
+#      first parent, c79ff45, and last commit, 7df1dc1: the "no script change" scope check diffs them),
+#      KEEP=1 (keep the scratch folder).
 # bash 3.2 compatible.
 set -u
 REPO=${REPO:-$(git rev-parse --show-toplevel 2>/dev/null)}
@@ -129,8 +132,12 @@ t "CHANGELOG: no new version heading (P31)" not sh -c "git diff '$BASE' -- CHANG
 t "plugin.json and marketplace.json unchanged (P31)" test -z "$(git diff "$BASE" -- plugins/ada/.claude-plugin/plugin.json .claude-plugin/marketplace.json)"
 
 # 6. Scope: no script changes (Constraints, Out of scope: script changes are Units A to D2).
-git diff --name-only "$BASE" -- plugins/ada/bin .github > "$W/scripts"
-git ls-files --others --exclude-standard -- plugins/ada/bin .github >> "$W/scripts"
+# Pinned to this unit's own commit, 7df1dc1 (#79), against the commit it started from, c79ff45: later
+# steps legitimately change scripts under bin/ and .github/, so a diff against $BASE or the working
+# tree would fail on their work.
+UNIT_BASE=${UNIT_BASE:-c79ff45}; UNIT_END=${UNIT_END:-7df1dc1}
+git rev-parse -q --verify "$UNIT_END^{commit}" >/dev/null || { echo "SETUP FAIL: no $UNIT_END"; exit 2; }
+git diff --name-only "$UNIT_BASE" "$UNIT_END" -- plugins/ada/bin .github > "$W/scripts"
 t "no change under plugins/ada/bin or .github" test ! -s "$W/scripts"
 sed 's/^/      /' "$W/scripts"
 t "git diff --check against $BASE" git diff --check "$BASE"
