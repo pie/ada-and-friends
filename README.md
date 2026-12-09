@@ -80,6 +80,7 @@ nobody does it again.
 | `/ada:pickup` | Continue work from where you stopped. |
 | `/ada:bughunt` | Have Grace find the cause of a problem on the live site, before anything is built. |
 | `/ada:design` | Have Iris design something with no build behind it yet, such as concepts for a proposal. For a build, `/ada:begin` brings her in. |
+| `/ada:release-test` | Before the release PR into the production branch is merged, have Tess run every test the project has against the release branch on your computer. Ada posts her report on the release PR when you say yes. |
 
 ### What happens in a step
 

@@ -35,6 +35,7 @@ plugins/ada/
   skills/bughunt/                 read-only investigation (/ada:bughunt)
   skills/design/                  Iris, the designer (/ada:design); usually loaded by /ada:begin
   skills/onboard/                 set a repo up for the team (/ada:onboard)
+  skills/release-test/            Tess runs every test against the release branch, before the release PR (/ada:release-test)
   skills/planning/                Ada's playbook for work too big for one PR, loaded only then, not a command
   skills/standards/               the PIE rules (P1 onwards), preloaded into Bob and Claudia, not a command
   skills/standards-tests/         P29, on tests, preloaded into all three agents, not a command
@@ -45,6 +46,7 @@ plugins/ada/
   extras/                         things the plugin ships that aren't commands: ada-clock-extension/, a Chrome extension
   templates/handoff/              the files the roles hand over through
   templates/plan/                 the plan, for work too big for one PR
+  templates/release/              the release run's report, copied by /ada:release-test (not by ada-handoff-init)
   templates/repo/                 copied into a project by /ada:onboard, including PROJECT.md
 ```
 

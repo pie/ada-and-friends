@@ -79,6 +79,8 @@ Project-specific checks on top of the P rules, each pointing at its S rule:
 - **Clock-sensitive behaviour:** <yes/no; if yes, the positions to test, e.g. Friday after noon,
   Sunday>. If yes, the local site's clock is moved with `ada-clock` (`TEST-AREAS.md`, Dates and
   the clock).
+- **Feature step tests:** unit tests in full; PressTest files for what the step changes; no shared suites; clock checks only when the step changes date logic
+- **Release run tests:** everything: unit tests, every PressTest file, the shared suites, every clock position in TEST-AREAS.md (/ada:release-test)
 
 ## Production access (for `/ada:bughunt`)
 

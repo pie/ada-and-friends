@@ -5,6 +5,16 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
+- **New `/ada:release-test`: the release run before the release PR.** Ada makes a throwaway
+  worktree from the release branch, and Tess, in a new release mode, runs every test the project
+  has there: the whole unit suite, every PressTest file with the shared suites, and every clock
+  position. She fixes nothing; each failure becomes a line under Fixes needed in
+  `RELEASE-TEST-REPORT.md`, which starts `Release ready: YES` or `NO`. A kind the project doesn't
+  have is `none in this project` and doesn't block a YES. On your yes, Ada posts the report as a
+  comment on the open release PR; she never opens, labels, merges or pushes anything. The
+  `PROJECT.md` template has two new lines in Tests, `Feature step tests:` and `Release run
+  tests:`. Tess follows a `Feature step tests:` line wider than the default (say, with the shared
+  suites) on every step. Existing projects don't get the lines: without one, Tess keeps the default.
 - **A feature step tests less; the release run covers the rest.** On a step, Tess always runs
   the project's whole unit-test suite, runs only the PressTest files for what the step changes
   (never the shared suites; the old "or everything if the step touches checkout" is gone), and
