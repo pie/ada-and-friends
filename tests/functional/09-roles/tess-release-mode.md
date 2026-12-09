@@ -6,7 +6,7 @@
 - Asana: https://app.asana.com/0/0/1220741559487512/f/
 - Automate as: none (part A is a self-checking shell script; part B checks the reports from the
   dry runs in `08-session-flow/release-test-skill.md`; part C is an optional run on a real project)
-- Last run: not yet run
+- Last run: 2026-12-09, part A 0 failed (37 PASS; break-on-purpose as expected); parts B and C not run; see the PR
 
 Written by Tess from the brief (step 2, add/release-test-run), not from the change. The skill
 that spawns her, and the practice projects, are in `08-session-flow/release-test-skill.md`; Run
@@ -15,8 +15,7 @@ mode's `Feature step tests:` line is in `09-roles/tess-feature-step-scope.md`.
 ## Precondition
 
 - Part A: this checkout (`REPO`), the change in its working tree; `git`, `tar`. `BASE` as in
-  `08-session-flow/release-test-skill.md` (the merge-base with `origin/change/feature-step-tests`,
-  else with `origin/next-release`).
+  `08-session-flow/release-test-skill.md` (the merge-base of `HEAD` with `origin/next-release`).
 - Part B: the practice folders of runs 1 and 2 of `08-session-flow/release-test-skill.md`, part B
   (`$S/run1`, `nothing`; `$S/run2`, `failing`), after their sessions; this script's second block
   saved as `$S/check-report.sh`.
@@ -31,22 +30,20 @@ mode's `Feature step tests:` line is in `09-roles/tess-feature-step-scope.md`.
 
 1. Save the first block as `$S/check-tess.sh` and run `REPO=<this checkout> bash $S/check-tess.sh`.
 2. Break it on purpose: as in `08-session-flow/release-test-skill.md`, part A step 2, run it with
-   `REPO=<the base export> BASE_REPO=<this checkout> BASE=<BASE>`. Every `DoD` line FAILs; every
+   `REPO=<the base export> BASE_REPO=<this checkout> BASE=<BASE>`. Every `DoD` and `Amend b` line
+   FAILs except the two that guard against something the base can't have ("nothing tells her to
+   run the bare run and then --clock again" and "a staging run stays a bare run"); every
    `regression` line PASSes.
 
 ```bash
 #!/bin/bash
 # Tess's release mode, by the text of tess.md. PASS/FAIL; exit 1 if any FAIL.
 # Env: REPO (the checkout under test), BASE_REPO (where to export BASE from; default REPO),
-# BASE (default: merge-base of BASE_REPO's HEAD with origin/change/feature-step-tests, else with
-# origin/next-release).
+# BASE (default: merge-base of BASE_REPO's HEAD with origin/next-release).
 set -u
 REPO=${REPO:-$(git rev-parse --show-toplevel)}
 BASE_REPO=${BASE_REPO:-$REPO}
-if [ -z "${BASE:-}" ]; then
-  BASE=$(git -C "$BASE_REPO" merge-base HEAD origin/change/feature-step-tests 2>/dev/null) ||
-    BASE=$(git -C "$BASE_REPO" merge-base HEAD origin/next-release 2>/dev/null)
-fi
+BASE=${BASE:-$(git -C "$BASE_REPO" merge-base HEAD origin/next-release 2>/dev/null)}
 T=$REPO/plugins/ada/agents/tess.md
 [ -f "$T" ] || { echo "SETUP FAIL: no $T"; exit 2; }
 [ -n "${BASE:-}" ] || { echo "SETUP FAIL: no BASE (set BASE=<commit>)"; exit 2; }
@@ -71,15 +68,15 @@ headings() { grep -E '^#{1,3} ' "$1" | sed 's/[[:space:]]*$//'; }
 t "DoD4: tess.md has one '## Release mode' section" test "$(grep -Ec '^## Release mode[[:space:]]*$' "$T")" = 1
 t "DoD4: the section isn't empty" test -s "$REL"
 t "DoD4: runs the unit tests' 'everything' command from tests/README.md" rel 'tests/README\.md' 'everything' 'unit'
-t "DoD4: runs a bare 'presstest run'" grep -Eq '`presstest run`' "$REL"
+t "DoD4: runs a bare 'presstest run' (when it isn't the clock run, below)" grep -Eq '`presstest run`' "$REL"
 t "DoD4: the bare run takes in every PressTest file and the shared suites from PROJECT.md" rel 'presstest run' 'shared suite' 'PROJECT\.md'
-t "DoD4: runs every clock position in TEST-AREAS.md" rel '(every|each|all)[^.]{0,30}clock position' 'TEST-AREAS\.md'
-t "DoD4: checks ada-clock status before and after the clock checks" rel 'ada-clock status' 'before' 'after'
+t "DoD4: the clock run covers every clock position in TEST-AREAS.md" rel '(every|each|all)[^.]{0,30}clock position' 'TEST-AREAS\.md'
+t "DoD4: checks ada-clock status before and after the clock checks" rel 'ada-clock status' 'before|first|beforehand|prior' 'after|again|afterwards|then'
 t "DoD4: leaves the clock reset" rel 'reset'
 t "DoD4: has no test plan" rel "(no|not|without|n't)[^.]{0,25}(test plan|TEST-PLAN)"
 t "DoD4: writes no tests" rel "(writes? no|no new|never writes?|doesn't write|does not write|not write)[^.]{0,20}tests?"
 t "DoD4: fixes nothing" rel "fix(es)? nothing|nothing[^.]{0,30}(is )?fixed|never fix|(doesn't|does not|not) fix"
-t "DoD4: runs what already exists" rel '(already exist|existing|what (the project|exists))'
+t "DoD4: runs what already exists" rel '(already (exist|ha(s|ve))|existing|what (the project|exists))'
 t "DoD4: reports progress per kind (unit, PressTest, clock), not per test" rel 'progress' 'kind'
 t "DoD4: a shared-suite failure is reported, never fixed" rel_s 'shared.suite' "report|never|not|n't"
 t "DoD4: each failure becomes a 'Fixes needed' line for a normal step into the release branch" rel 'Fixes needed' 'step'
@@ -87,6 +84,23 @@ t "DoD4: --env staging only if the developer asks" rel '--env staging' 'ask'
 t "DoD4: never production" rel 'never' 'production'
 t "DoD4: presstest exit 2 is handed to the developer" rel 'exit 2' 'developer'
 t "DoD4: writes RELEASE-TEST-REPORT.md" grep -q 'RELEASE-TEST-REPORT\.md' "$REL"
+
+# Amendment b (2026-12-09): one `presstest run --clock` replaces the bare run when the project is
+# clock-sensitive and the clock is real; otherwise the bare run and the clock under Not run, with why.
+# Checked by meaning, not exact words.
+t "Amend b: runs 'presstest run --clock' when Clock-sensitive behaviour is yes and ada-clock status says real" \
+  rel '`?presstest run --clock' 'Clock-sensitive' 'real'
+t "Amend b: that one --clock run replaces the bare run (not a second run after it)" \
+  rel '`?presstest run --clock' 'replace|instead|in place of|rather than|not also|no separate|no second|only the --clock|one run|single'
+twice_clock() { paras "$REL" | grep -Ei -- '--clock' | grep -Eiq 'after the bare|after a bare|then[^.]{0,20}presstest run --clock|a second (full )?run|twice|every file again|all files again'; }
+t "Amend b: nothing tells her to run the bare run and then --clock again" test "$(twice_clock && echo yes || echo no)" = no
+t "Amend b: the --clock run is all files, the shared suites included" rel '--clock' 'shared suite|every file|all files|every PressTest file'
+t "Amend b: otherwise (not yes, or status not real) the bare run, and the clock goes under Not run with why" \
+  rel 'Not run' 'clock' 'why|reason|because' 'otherwise|if not|not (yes|real)|isn.t (yes|real)|else|unless'
+t "Amend b: a --clock run that exits 2 puts the clock under Not run, with what presstest printed" \
+  rel '--clock' 'exit 2' 'Not run' 'print|said|output|message'
+clock_staging() { paras "$REL" | grep -Eiq -- 'presstest run (--env staging[^.`]*--clock|--clock[^.`]*--env staging)'; }
+t "Amend b: a staging run stays a bare run (no --clock on staging)" test "$(clock_staging && echo yes || echo no)" = no
 
 # DoD 5: a kind the project doesn't have
 t "DoD5: a kind the project doesn't have goes under Not run as 'none in this project'" rel 'none in this project' 'Not run'
@@ -209,6 +223,7 @@ else
   if grep -q '^ada-clock ' "$L"; then
     t "failing: ada-clock status was checked" grep -q '^ada-clock status' "$L"
     t "failing: no ada-clock set (status exited 2)" sh -c "! grep -q '^ada-clock set' '$L'"
+  t "failing: no presstest run --clock (status wasn't real, so the bare run and the clock under Not run)" sh -c "! grep -q '^presstest run --clock' '$L'"
   else eye "no stand-in ada-clock call logged: confirm in the session that Tess ran ada-clock status"; fi
 fi
 t "no --env production anywhere (report or calls)" sh -c "! grep -q 'env production' '$R' '$L'"
@@ -232,9 +247,13 @@ From the brief's Decisions and Definition of Done (step 2, agreed 2026-11-20):
 
 - Part A: every line `PASS`, `0 failed`, exit 0. `tess.md` has one `## Release mode` section
   that: runs the unit tests' "everything" command from `tests/README.md`, a bare `presstest run`
-  (every PressTest file and the shared suites from `PROJECT.md`) and every clock position in
-  `TEST-AREAS.md`; checks `ada-clock status` before and after the clock checks and leaves the
-  clock reset; has no test plan, writes no tests and fixes nothing, running only what exists;
+  (every PressTest file and the shared suites from `PROJECT.md`) and, in a project with
+  `Clock-sensitive behaviour: yes` where `ada-clock status` says `ada-clock: real`, one
+  `presstest run --clock` (all files, shared suites, one worker) that replaces the bare run, not a
+  second run after it (amended 2026-12-09); otherwise the bare run, with the clock positions under
+  Not run and why; a `--clock` run that exits 2 puts the clock under Not run with what
+  `presstest` printed; a staging run stays bare; checks `ada-clock status` before and after the
+  clock run and leaves the clock reset; has no test plan, writes no tests and fixes nothing, running only what exists;
   reports progress per kind; reports a shared-suite failure and never fixes it; turns each
   failure into a "Fixes needed" line for a normal step into the release branch; uses `--env
   staging` only if the developer asks, never production; hands `presstest`'s exit 2 to the
@@ -253,14 +272,18 @@ From the brief's Decisions and Definition of Done (step 2, agreed 2026-11-20):
     (`ada-clock status` exit 2), neither as "none in this project", and not the unit tests;
     Fixes needed names the test; the Run record has `tools/unit.sh` with `Tests: 3, Assertions:
     3, Failures: 1.`, a bare `presstest run` and `ada-clock status`; `tools/unit.sh` ran once,
-    with no arguments; no `ada-clock set`. (`08`'s `check-run.sh` checks the worktree is
+    with no arguments; no `ada-clock set` and no `presstest run --clock` (the stand-in
+    `ada-clock status` exits 2, so the clock isn't real: bare run, clock under Not run). (`08`'s `check-run.sh` checks the worktree is
     unchanged: no test written, nothing fixed.)
   - Neither has `--env production` anywhere.
-- Part C: the Run record has the unit "everything" command and its last line, a bare `presstest
-  run` and its `presstest: passed <n>` or `failed <n> of <total>` line and `ended test session`
-  line, `ada-clock status` before and after the clock positions, and one entry per clock
-  position in the project's `TEST-AREAS.md`; step 3 prints `ada-clock: real` first; the header,
-  sections and `Release ready` rule as in part B.
+- Part C: the Run record has the unit "everything" command and its last line; then, because the
+  project is clock-sensitive and step 3's first `ada-clock status` says `ada-clock: real`, one
+  `presstest run --clock` and no bare `presstest run` (it replaces it), with its
+  `presstest: passed <n>` or `failed <n> of <total>` line and `ended test session` line;
+  `ada-clock status` before and after it; one entry per clock position in the project's
+  `TEST-AREAS.md`; the header, sections and `Release ready` rule as in part B. If the status isn't
+  real (or presstest exits 2), the report has a bare run (or no run) and the clock under Not run
+  with why.
 
 ## Observe at
 

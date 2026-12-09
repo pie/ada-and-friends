@@ -4,7 +4,7 @@
   02 Onboarding (`ada-onboard files`); 11 Templates
 - Asana: https://app.asana.com/0/0/1220741559487512/f/
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
-- Last run: not yet run
+- Last run: 2026-12-09, all 16 lines PASS, 0 failed (break-on-purpose: 8 FAIL as expected); see the PR
 
 Written by Tess from the brief (step 2, add/release-test-run), not from the change. Only
 `/ada:release-test` copies the report template, into its own run's worktree
@@ -13,9 +13,8 @@ Written by Tess from the brief (step 2, add/release-test-run), not from the chan
 ## Precondition
 
 - This checkout (`REPO`). The script compares the changed plugin with the one at `BASE`: by
-  default the merge-base with `origin/change/feature-step-tests` (PR #76, which this step is
-  based on), else with `origin/next-release`. Set `BASE` to the commit before this step's first
-  if neither fits.
+  default the merge-base of `HEAD` with `origin/next-release` (fetched). Set `BASE` to another
+  commit only if that isn't the one to compare with.
 - `git`, `tar`, `cmp`, `mktemp`, Python 3.8+ (`ada-onboard`, which `ada-worktree new` calls).
   The script makes its own scratch repos in a temporary folder and never touches this checkout.
 - Run the checkout's scripts by path, never the `ada-*` on the PATH (the installed plugin).
@@ -34,15 +33,12 @@ Written by Tess from the brief (step 2, add/release-test-run), not from the chan
 # The release report template is never copied by ada-handoff-init, ada-worktree new or
 # ada-onboard files. PASS/FAIL per check; exit 1 if any FAIL.
 # Env: REPO (this checkout), PLUGIN (plugin under test; default $REPO/plugins/ada),
-# BASE (default: merge-base of HEAD with origin/change/feature-step-tests, else origin/next-release),
+# BASE (default: merge-base of HEAD with origin/next-release),
 # OLD_PLUGIN (the base plugin; default: exported from BASE).
 set -u
 REPO=${REPO:-$(git rev-parse --show-toplevel)}
 PLUGIN=${PLUGIN:-$REPO/plugins/ada}
-if [ -z "${BASE:-}" ]; then
-  BASE=$(git -C "$REPO" merge-base HEAD origin/change/feature-step-tests 2>/dev/null) ||
-    BASE=$(git -C "$REPO" merge-base HEAD origin/next-release 2>/dev/null)
-fi
+BASE=${BASE:-$(git -C "$REPO" merge-base HEAD origin/next-release 2>/dev/null)}
 W=$(mktemp -d "${TMPDIR:-/tmp}/release-report.XXXXXX") || exit 2
 if [ -z "${OLD_PLUGIN:-}" ]; then
   mkdir -p "$W/old"

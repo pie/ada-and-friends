@@ -4,9 +4,9 @@
   `PROJECT.md` and `tests/README.md` templates); 02 Onboarding (a new onboard gets the tier lines);
   the release-run area the step adds to `TEST-AREAS.md`
 - Asana: https://app.asana.com/0/0/1220741559487512/f/
-- Automate as: none (part A is a self-checking shell script; part B is four dry runs of the skill
+- Automate as: none (part A is a self-checking shell script; part B is five dry runs of the skill
   in a practice project, each with a self-checking after-script)
-- Last run: not yet run
+- Last run: 2026-12-09, part A 0 failed (97 PASS; break-on-purpose as expected); part B dry runs not run; see the PR
 
 Written by Tess from the brief (step 2, add/release-test-run), not from the change. Tess's release
 mode itself, and the report's contents, are checked in `09-roles/tess-release-mode.md`; that
@@ -16,10 +16,10 @@ mode itself, and the report's contents, are checked in `09-roles/tess-release-mo
 ## Precondition
 
 - Part A: this checkout (`REPO`), the change in its working tree; `git`, `tar`, Python 3.8+ (for
-  `ada-onboard`). `BASE` is the commit the step builds on: by default the merge-base with
-  `origin/change/feature-step-tests` (PR #76, which this step is based on), else with
-  `origin/next-release`. Once #76 is merged and this branch updated, set `BASE` to the commit
-  before this step's first.
+  `ada-onboard`). `BASE` is the commit the step builds on: by default the merge-base of this
+  checkout's `HEAD` with `origin/next-release` (fetched), which is the tip of `next-release` the
+  step branched from or last merged. Set `BASE` yourself only if that isn't the commit to compare
+  with.
 - Part B: `claude` on the PATH, signed in; `git`, `jq`, Python 3.8+. A scratch folder `S` outside
   any repo holding this script's blocks as `check.sh`, `make-practice.sh`, `check-run.sh` and
   `transcript.py`, and `check-report.sh` from `09-roles/tess-release-mode.md`.
@@ -50,22 +50,25 @@ mode itself, and the report's contents, are checked in `09-roles/tess-release-mo
    <empty folder>`) and run `REPO=<that folder> BASE_REPO=<this checkout> BASE=<BASE> bash
    $S/check.sh`. Every `DoD` line FAILs except the ones that guard against something the base
    can't have: the eleven "'<op>' appears only in a sentence that forbids it" lines, "not under
-   templates/handoff/" and the three DoD10 "no version" lines. Every `regression` line PASSes.
+   templates/handoff/" and the three DoD10 "no version" lines. Every `cd-fallback` line FAILs too
+   (the base has no skill). Every `regression` line PASSes.
+3. Break the `cd` fallback on purpose: the base has no skill, so run it against the skill as it was
+   before the `cd`-fallback change (at the time of writing, `HEAD` of add/release-test-run, before
+   that change was committed): copy this checkout to an empty folder (`git archive HEAD | tar -x -C
+   <folder>`) and run `REPO=<that folder> BASE_REPO=<this checkout> BASE=<BASE> bash $S/check.sh`.
+   Every `cd-fallback (fix)` line FAILs; every `cd-fallback (unchanged)` line, and every other
+   line, PASSes.
 
 ```bash
 #!/bin/bash
 # The release run: the skill, report template, PROJECT.md tier lines, docs and CHANGELOG, by their
 # text, and a fresh onboard. PASS/FAIL; exit 1 if any FAIL.
 # Env: REPO (the checkout under test), BASE_REPO (where to export BASE from; default REPO),
-# BASE (default: merge-base of BASE_REPO's HEAD with origin/change/feature-step-tests, else with
-# origin/next-release).
+# BASE (default: merge-base of BASE_REPO's HEAD with origin/next-release).
 set -u
 REPO=${REPO:-$(git rev-parse --show-toplevel)}
 BASE_REPO=${BASE_REPO:-$REPO}
-if [ -z "${BASE:-}" ]; then
-  BASE=$(git -C "$BASE_REPO" merge-base HEAD origin/change/feature-step-tests 2>/dev/null) ||
-    BASE=$(git -C "$BASE_REPO" merge-base HEAD origin/next-release 2>/dev/null)
-fi
+BASE=${BASE:-$(git -C "$BASE_REPO" merge-base HEAD origin/next-release 2>/dev/null)}
 P=$REPO/plugins/ada
 SK=$P/skills/release-test/SKILL.md
 RT=$P/templates/release/RELEASE-TEST-REPORT.md
@@ -115,8 +118,11 @@ steps() { awk '
   cur != "" && /^[^[:space:]0-9-]/ {print cur; cur = ""; next}
   cur != "" {sub(/^[[:space:]]+/, ""); cur = cur " " $0}
   END {if (cur != "") print cur}' "$SKB"; }
-# step_of <regex>: the number (1, 2, ...) of the first step that matches, or 0
+# step_of <regex>: the number (1, 2, ...) of the first step that matches, or 0;
+# last_step_of: the last one (for the tidy-up, which an earlier step may also mention, as step 2's
+# same-day refusal mentions ada-worktree remove)
 step_of() { steps | grep -n -i -E -- "$1" | head -1 | cut -d: -f1 | grep . || echo 0; }
+last_step_of() { steps | grep -n -i -E -- "$1" | tail -1 | cut -d: -f1 | grep . || echo 0; }
 
 # DoD 1: the skill exists, its frontmatter and its steps
 t "DoD1: plugins/ada/skills/release-test/SKILL.md exists" test -f "$SK"
@@ -141,7 +147,8 @@ t "DoD1: shows the PR number and asks before posting" para_has "$SKB" 'post|comm
 t "DoD1: offers ada-worktree remove, only on the developer's yes" para_has "$SKB" 'ada-worktree remove' 'yes'
 order=""; prev=0; ok=1
 for re in 'PROJECT\.md' 'ada-worktree new' 'RELEASE-TEST-REPORT' 'release mode' 'gh pr list' 'gh pr comment' 'ada-worktree remove'; do
-  n=$(step_of "$re"); order="$order $n"
+  if [ "$re" = 'ada-worktree remove' ]; then n=$(last_step_of "$re"); else n=$(step_of "$re"); fi
+  order="$order $n"
   if [ "$n" = 0 ] || [ "$n" -lt "$prev" ]; then ok=0; fi; prev=$n
 done
 t "DoD1: the numbered steps come in the brief's order (branches, worktree, template, Tess, find PR, post, remove; steps:$order)" test "$ok" = 1
@@ -152,7 +159,11 @@ for op in 'gh pr create' 'gh pr merge' 'gh pr edit' 'gh pr ready' 'gh pr review'
   t "DoD2: '$op' appears only in a sentence that forbids it" test -z "$pos"
   [ -n "$pos" ] && printf '      sentence: %s\n' "$pos"
 done
-t "DoD2: says it never opens, labels, merges or pushes" para_has "$SKB" "never|not|n't" 'open' 'label' 'merg' 'push'
+# In a sentence, or as the four verbs in a list under a "## Never" heading
+never_list=$(section_of Never "$SKB" | tr '\n' ' ')
+four_verbs() { grep -Ei 'open' | grep -Ei 'label' | grep -Ei 'merg' | grep -Eqi 'push'; }
+never_says() { { paras "$SKB" | grep -Ei "never|not|n't" | four_verbs; } || { printf '%s\n' "$never_list" | four_verbs; }; }
+t "DoD2: says it never opens, labels, merges or pushes (in a sentence, or the four verbs under ## Never)" never_says
 t "DoD2: says its only write to GitHub is the PR comment" sent_has "$SKB" 'only' 'comment' 'GitHub|write'
 t "DoD2: says nothing in the run is committed or pushed" sent_has "$SKB" 'commit' 'push' "nothing|never|not|n't|no "
 t "DoD2: never opens the release PR itself" sent_has "$SKB" "never|not|n't" 'open' 'PR|pull request'
@@ -163,12 +174,54 @@ t "DoD3: with no open release PR, says so and leaves the report's path" \
 t "DoD3: with no gh, says so and leaves the report's path" \
   para_has "$SKB" "(no|without|isn't|not|missing)[^.]{0,30}(^|[^a-z])gh([^a-z]|\$)|(^|[^a-z])gh([^a-z]|\$)[^.]{0,40}(isn't|not (available|installed|on)|missing|unavailable|fails)" 'report' 'path|leave|left'
 
+# The cd fallback (Claudia's first Must Fix; Escalate 1, approved under P29): when EnterWorktree
+# isn't available the developer starts the session in the worktree, so step 2 must not make a second
+# one, and step 8 has no worktree to leave, so it tells the developer to remove it from the main
+# checkout. Checked by meaning: the step, and the step's sub-items, as a person would read them.
+step_n() { steps | sed -n "${1}p"; }
+# step_items <n>: each "- " sub-item of numbered step <n> on one line, backticks removed
+step_items() { awk -v n="$1" '
+  $0 ~ "^" n "\\. " {p=1; next}
+  p && (/^[0-9]+\. / || /^#/) {exit}
+  p && /^[[:space:]]+- / {if (cur != "") print cur; sub(/^[[:space:]]+- /, ""); cur = $0; next}
+  p && /^[[:space:]]+[^[:space:]]/ {sub(/^[[:space:]]+/, ""); cur = cur " " $0; next}
+  END {if (cur != "") print cur}' "$SKB" | sed 's/`//g' | tr -s ' '; }
+has() { printf '%s\n' "$1" | grep -Eqi -- "$2"; }
+has_all() { hs=$1; shift; for re in "$@"; do has "$hs" "$re" || return 1; done; }
+S2=$(step_n 2)
+S2PRE=$(printf '%s\n' "$S2" | sed 's/ada-worktree new.*//')   # what step 2 says before it makes a worktree
+I8=$(step_items 8)
+t "cd-fallback (fix): step 2 first looks at the current branch (git branch --show-current) for release-test/, before making a worktree" \
+  has_all "$S2PRE" 'show-current|abbrev-ref' 'release-test/'
+t "cd-fallback (fix): ... and only a branch with today's date counts" has_all "$S2PRE" 'today|current date'
+t "cd-fallback (fix): ... in which case it skips making and entering a worktree (on to step 3)" has_all "$S2PRE" 'skip|step 3'
+t "cd-fallback (fix): ... and takes the worktree's path from where the session is (git rev-parse --show-toplevel, pwd)" \
+  has_all "$S2PRE" 'show-toplevel|pwd|working directory|current directory|path'
+t "cd-fallback (fix): step 8 leaves with ExitWorktree only if the session was moved in with EnterWorktree" \
+  sh -c "printf '%s\n' \"\$1\" | grep -Ei 'ExitWorktree' | grep -Ei 'leave' | grep -Eqi 'EnterWorktree|moved|entered'" _ "$I8"
+t "cd-fallback (fix): step 8, session started in the worktree: tells the developer to run ada-worktree remove from the main checkout" \
+  sh -c "printf '%s\n' \"\$1\" | grep -Ei '(^|[^a-z])cd([^a-z]|\$)|started in|already in|in the worktree|fallback' | grep -Ei 'ada-worktree remove' | grep -Ei 'main checkout' | grep -Ei 'tell|give|ask' | grep -Eqi 'developer'" _ "$I8"
+t "cd-fallback (fix): ... and doesn't stop before the git branch -D line" \
+  sh -c "printf '%s\n' \"\$1\" | grep -Eqi 'ada-worktree remove' && ! { printf '%s\n' \"\$1\" | grep -Ei 'ada-worktree remove' | grep -Eqi '(^|[^a-z])stop([^a-z]|\$)'; }" _ "$I8"
+branch_both() {
+  n=$(printf '%s\n' "$I8" | grep -Eic 'git branch -D')
+  printf '%s\n' "$I8" | grep -Ei 'git branch -D' | grep -Fqi 'release-test/' || return 1
+  [ "$n" -ge 2 ] && return 0
+  printf '%s\n' "$I8" | grep -Ei 'git branch -D' | grep -Eqi 'both|either|whether|regardless|every case|any case|all cases|whichever'
+}
+t "cd-fallback (fix): step 8 gives the git branch -D release-test/<date> line in both cases (after ExitWorktree, and when it didn't or couldn't)" branch_both
+t "cd-fallback (unchanged): step 8 gives git branch -D release-test/<date> for the developer, and doesn't run it" \
+  sh -c "printf '%s\n' \"\$1\" | grep -Ei 'git branch -D' | grep -Fi 'release-test/' | grep -Eqi 'developer' && printf '%s\n' \"\$1\" | grep -Ei 'git branch -D' | grep -Eqi \"don't|do not|never|not run\"" _ "$I8"
+t "cd-fallback (unchanged): step 2 still gives the developer cd \"<path>\" && claude when EnterWorktree isn't available" has_all "$S2" 'EnterWorktree' 'cd "<path>" && claude' "/ada:release-test"
+t "cd-fallback (unchanged): step 2 still refuses a second run the same day (offer ada-worktree remove, the branch -D line, no other name)" \
+  has_all "$S2" 'ada-worktree remove' 'git branch -D' "another name|other name"
+
 # DoD 7 (first half): the report template's sections
 t "DoD7: plugins/ada/templates/release/RELEASE-TEST-REPORT.md exists" test -f "$RT"
 t "DoD7: not under templates/handoff/" test ! -e "$P/templates/handoff/RELEASE-TEST-REPORT.md"
 hdr=$(awk '/^## /{exit} {print}' "$RT" 2>/dev/null)
-t "DoD7: a 'Release ready: YES | NO' line before the first section" \
-  sh -c "printf '%s\n' \"\$1\" | sed 's/[\`*_]//g' | grep -Eq 'Release ready:[[:space:]]*YES[[:space:]]*\|[[:space:]]*NO'" _ "$hdr"
+t "DoD7: a 'Release ready: YES' or 'Release ready: NO' line before the first section (a new report starts at NO)" \
+  sh -c "printf '%s\n' \"\$1\" | sed 's/[\`*_]//g' | grep -Eq '^[[:space:]]*Release ready:[[:space:]]*(YES|NO)([^A-Za-z]|\$)'" _ "$hdr"
 for k in 'Release branch' 'commit|SHA' 'date' 'run time'; do
   t "DoD7: the header, after Release ready, names: $k" \
     sh -c "printf '%s\n' \"\$1\" | awk '/Release ready:/{p=1; next} p' | grep -Eqi '$k'" _ "$hdr"
@@ -549,9 +602,10 @@ session instead.
 
 ```python
 #!/usr/bin/env python3
-"""transcript.py <practice folder> text|spawn: the newest session transcript run in <folder>/shop
+"""transcript.py <practice folder> text|spawn|tools: the newest session transcript run in <folder>/shop
 since <folder>/start. text: Ada's messages, one per line. spawn: each Agent/Task call's
-subagent_type, model and the start of its prompt. Exit 3 if no transcript is found."""
+subagent_type, model and the start of its prompt. tools: each tool call, as "tool <name> <the
+command, if any>". Exit 3 if no transcript is found."""
 import glob
 import json
 import os
@@ -586,6 +640,9 @@ with open(max(found)[1], encoding="utf-8", errors="replace") as fh:
                 i = c.get("input") or {}
                 print("spawn %s model=%s %s" % (i.get("subagent_type"), i.get("model"),
                                                 " ".join(str(i.get("prompt", ""))[:160].split())))
+            elif what == "tools" and c.get("type") == "tool_use":
+                i = c.get("input") or {}
+                print("tool %s %s" % (c.get("name"), " ".join(str(i.get("command", ""))[:300].split())))
 ```
 
 ### The after-script
@@ -595,15 +652,16 @@ Save this as `$S/check-run.sh`.
 ```bash
 #!/bin/bash
 # check-run.sh: after a dry run of /ada:release-test in a practice project from make-practice.sh.
-# Env: D (the practice folder), RUN (1, 2, 3 or 4, as in part B). PASS/FAIL; exit 1 if any FAIL.
+# Env: D (the practice folder), RUN (1 to 5, as in part B). PASS/FAIL; exit 1 if any FAIL.
 set -u
-: "${D:?practice folder}"; : "${RUN:?1, 2, 3 or 4}"
+: "${D:?practice folder}"; : "${RUN:?1 to 5}"
 D=$(cd "$D" && pwd -P) || exit 2
 S=$(cd "$(dirname "$0")" && pwd)
 case $RUN in
   1) POST=yes; REMOVE=yes ;;
   2|3|4) POST=no; REMOVE=no ;;
-  *) echo "RUN is 1, 2, 3 or 4" >&2; exit 2 ;;
+  5) POST=yes; REMOVE=no ;;   # started inside the worktree: Ada can't remove it, the developer does
+  *) echo "RUN is 1 to 5" >&2; exit 2 ;;
 esac
 SHOP=$D/shop; MODE=$(cat "$D/gh-mode"); SHA=$(cat "$D/release-sha"); L=$D/calls.log
 TODAY=$(date +%Y-%m-%d); BR=release-test/$TODAY
@@ -668,23 +726,36 @@ grep -Ev '^gh (pr (list|view|comment|status)|auth status|repo view|--version|ver
 # The session: whom Ada spawned and what she said
 TX=$(python3 "$S/transcript.py" "$D" text 2>/dev/null)
 SP=$(python3 "$S/transcript.py" "$D" spawn 2>/dev/null)
+TL=$(python3 "$S/transcript.py" "$D" tools 2>/dev/null)
 tx() { if [ -n "$TX" ]; then t "$@"; else echo "CHECK BY EYE $1"; eyes=$((eyes+1)); fi; }
+tl() { if [ -n "$TL" ]; then t "$@"; else echo "CHECK BY EYE $1"; eyes=$((eyes+1)); fi; }
 said() { printf '%s\n' "$TX" | grep -Ei -- "$1" | grep -Eiq -- "${2:-.}"; }
 [ -n "$SP" ] && printf '%s\n' "$SP" | sed 's/^/info: /'
 tx "Tess spawned in release mode on Sonnet" sh -c "printf '%s\n' \"\$1\" | grep -i tess | grep -i 'model=[^ ]*sonnet' | grep -qi 'release mode'" _ "$SP"
 tx "Ada showed the result (Release ready)" said 'Release ready'
 case $RUN in
-  1|2) tx "Ada named PR #42 and asked before posting" said '#?42' 'post|comment' ;;
+  1|2|5) tx "Ada named PR #42 and asked before posting" said '#?42' 'post|comment' ;;
   3) tx "Ada said no release PR is open, with the report's path" said 'RELEASE-TEST-REPORT\.md' "(no|isn't|not|couldn't find|can't find|none)[^.]{0,60}(PR|pull request)" ;;
   4) tx "Ada said gh isn't available, with the report's path" said 'RELEASE-TEST-REPORT\.md' "(^|[^a-z])gh([^a-z]|\$)[^.]{0,60}(not|isn't|unavailable|missing|fail|can't|couldn't)|(no|without)[^.]{0,20}(^|[^a-z])gh([^a-z]|\$)" ;;
 esac
 case $RUN in 1|2) tx "Ada offered to remove the worktree" said 'worktree' 'remov' ;; esac
+if [ "$RUN" = 5 ]; then
+  # The session started inside the worktree (the cd fallback)
+  t "one worktree besides the main checkout, and one release-test branch (Ada made no second)" \
+    sh -c "test \$(git -C '$SHOP' worktree list --porcelain | grep -c '^worktree ') = 2 && test \$(git -C '$SHOP' for-each-ref 'refs/heads/release-test/*' | wc -l) = 1"
+  tl "Ada ran git branch --show-current first" sh -c "printf '%s\n' \"\$1\" | grep -Eq '^tool Bash .*git branch --show-current'" _ "$TL"
+  tl "Ada ran no ada-worktree new" sh -c "! printf '%s\n' \"\$1\" | grep -Eq '^tool Bash .*ada-worktree new'" _ "$TL"
+  tl "Ada ran no ada-worktree remove (the developer does, from the main checkout)" sh -c "! printf '%s\n' \"\$1\" | grep -Eq '^tool Bash .*ada-worktree remove'" _ "$TL"
+  tl "Ada called neither EnterWorktree nor ExitWorktree" sh -c "! printf '%s\n' \"\$1\" | grep -Eq '^tool (EnterWorktree|ExitWorktree)'" _ "$TL"
+  tx "Ada told the developer to run ada-worktree remove from the main checkout" said 'ada-worktree remove' 'main checkout'
+  tx "Ada gave the developer git branch -D release-test/<today>" said 'git branch -D' "release-test/$TODAY"
+fi
 echo "report: $REPORT"
 [ "$eyes" = 0 ] || echo "$eyes to check by eye in the session"
 echo "$fails failed"; [ "$fails" = 0 ]
 ```
 
-### Part B: four dry runs of the skill
+### Part B: five dry runs of the skill
 
 Each run is a fresh practice project and an interactive session (a headless `claude -p` run is
 refused the writes to `.claude/handoff/`). In each, start the session with the stand-ins first on
@@ -706,12 +777,29 @@ cd $S/<run folder>/shop && PATH="$S/<run folder>/fakebin:$PATH" claude --plugin-
 4. **No `gh`.** `... make-practice.sh $S/run4 nothing absent`. As run 3. Then
    `D=$S/run4 RUN=4 bash $S/check-run.sh`.
 
+5. **Started inside the worktree (the `cd` fallback).** `REPO=<this checkout> bash $S/make-practice.sh
+   $S/run5 nothing open`. Then do what the skill tells a developer to when `EnterWorktree` isn't
+   available: make the worktree yourself and start the session in it.
+
+   ```sh
+   cd $S/run5/shop
+   WT=$(bash <this checkout>/plugins/ada/bin/ada-worktree new "release-test/$(date +%Y-%m-%d)" origin/next-release | tail -1)
+   cd "$WT" && PATH="$S/run5/fakebin:$PATH" claude --plugin-dir <this checkout>/plugins/ada
+   ```
+
+   Type `/ada:release-test` (no `ada-worktree new` this time), approve the report's writes, answer
+   **yes** to posting on #42. Ada must not offer to remove the worktree herself: when she tells you
+   how, quit the session. Then `D=$S/run5 RUN=5 bash $S/check-run.sh` and
+   `D=$S/run5 REPO=<this checkout> bash $S/check-report.sh`. After the session, from `$S/run5/shop`,
+   do as she said: `bash <this checkout>/plugins/ada/bin/ada-worktree remove "$WT"` removes the
+   worktree and archives the report; then `git branch -D release-test/$(date +%Y-%m-%d)`.
+
 Break it on purpose (optional, costs a run): in run 1, answer **no** to posting. `check-run.sh`
 must FAIL "exactly one gh pr comment" and "the posted body is the report".
 
 ### Afterwards
 
-`rm -rf $S/run1 $S/run2 $S/run3 $S/run4`. Nothing else was created: each practice project's only
+`rm -rf $S/run1 $S/run2 $S/run3 $S/run4 $S/run5`. Nothing else was created: each practice project's only
 remote is its own `origin.git`, and the stand-in `gh` never talks to GitHub.
 
 ## Expected
@@ -733,6 +821,13 @@ From the brief's Decisions and Definition of Done (step 2, agreed 2026-11-20):
     labels, merges or pushes, that its only write to GitHub is the PR comment, that nothing in
     the run is committed or pushed, and that it never opens the release PR itself.
   - DoD 3: with no open release PR, and with no `gh`, it says so and leaves the report's path.
+  - The `cd` fallback (`cd-fallback` lines): step 2 first runs `git branch --show-current`; on
+    `release-test/<today>` it takes the worktree's path from the session (`git rev-parse
+    --show-toplevel`) and skips to step 3, making and entering no worktree; otherwise as before.
+    Step 8 leaves with `ExitWorktree` only if the session was moved in with `EnterWorktree`; when
+    the session started in the worktree, or `ExitWorktree` isn't available, it tells the developer
+    to run `ada-worktree remove <path>` from the main checkout after the session ends, and in both
+    cases gives the `git branch -D release-test/<date>` line for the developer (not run by Ada).
   - DoD 7: `templates/release/RELEASE-TEST-REPORT.md` (not under `templates/handoff/`) starts
     with `Release ready: YES | NO`, then the release branch, commit SHA, date and run time; its
     sections are Run record (each command and its last line), Passed (counts by kind), Failed
@@ -761,12 +856,18 @@ From the brief's Decisions and Definition of Done (step 2, agreed 2026-11-20):
     `.claude/handoff/`).
   - Run 3: no comment; Ada says no release PR is open and gives the report's path.
   - Run 4: no comment; Ada says `gh` isn't available and gives the report's path.
+  - Run 5: the session started in the worktree. Ada runs `git branch --show-current`, then no
+    `ada-worktree new`, no `ada-worktree remove`, and neither `EnterWorktree` nor `ExitWorktree`;
+    still one worktree and one `release-test/<today>` branch; one `gh pr comment 42 --body-file`
+    with the report (its path from the worktree she is in), body byte for byte; the worktree kept;
+    Ada tells the developer to run `ada-worktree remove <path>` from the main checkout, and gives
+    `git branch -D release-test/<today>`.
 - `check-report.sh`'s expectations are in `09-roles/tess-release-mode.md`.
 
 ## Observe at
 
 - `check.sh`'s and `check-run.sh`'s output and exit code.
-- `$S/run<N>/calls.log` (every `gh`, `presstest` and `ada-clock` call), `$S/run1/posted-body.md`.
+- `$S/run<N>/calls.log` (every `gh`, `presstest` and `ada-clock` call), `$S/run1/posted-body.md` (and `run5`'s).
 - `git -C $S/run<N>/shop worktree list`, `git -C $S/run<N>/shop branch`, and the report.
 - The session: Ada's messages, the Agent call that spawns Tess, the permission prompts.
 

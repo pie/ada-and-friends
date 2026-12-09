@@ -8,7 +8,7 @@
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1220741559487512
 - Automate as: none (part A is a self-checking shell script; parts B and C are dry runs of Tess in
   plan mode, each with a self-checking after-script)
-- Last run: 2026-11-20, part A 0 failed (break-on-purpose: 22 failed as expected, staging-scope check added after PR #76 round 2); parts B and C run interactively by the developer, check-plan.sh (fixed) 0 failed on both plans; see the PR
+- Last run: 2026-12-09, part A 0 failed (59 PASS; break-on-purpose as expected); parts B and C not run; see the PR
 
 Written by Tess from the brief (step 1, change/feature-step-tests), not from the change; the step 2
 additions from step 2's brief (add/release-test-run), which says #76's "never shared suites" holds
@@ -41,7 +41,7 @@ only for the default `Feature step tests:` line, and gives Tess a release mode t
    merge-base HEAD origin/next-release) | tar -x -C <empty folder>`) and run
    `REPO=<that folder> BASE_REPO=<this checkout> BASE=<the merge-base> bash $S/check.sh`. Every
    `DoD` line FAILs except "says what a step runs (unit and PressTest)", the three "no version"
-   lines, "tess.md has a staging run command" and the three "no bare ... staging in <template>" lines (the
+   lines, "Amend a: nothing says to ignore a narrower line or to guess at it" (a guard), "tess.md has a staging run command" and the three "no bare ... staging in <template>" lines (the
    base has no bare staging command in the templates); every `regression` line PASSes. The "every ... names the
    scoped files" line for tess.md FAILs (the base staging run is bare).
 
@@ -166,9 +166,22 @@ t "DoD5: repo tests/README template says what a step runs (unit and PressTest)" 
 
 # Step 2 (add/release-test-run), DoD 6: Run mode reads the Feature step tests line from PROJECT.md
 t "S2 DoD6: run mode reads 'Feature step tests:' from PROJECT.md" item_has "Run mode" "$T" 'Feature step tests' 'PROJECT\.md'
-t "S2 DoD6: run mode follows a wider line" item_has "Run mode" "$T" 'Feature step tests|the line' 'wide'
-t "S2 DoD6: run mode uses the default when the line is missing" \
-  item_has "Run mode" "$T" 'Feature step tests|the line' "missing|absent|no such line|without (the|a|it)|isn't there|not there|has none|no line" 'default'
+# The rule lives once, in "## Feature step tests" (P5); Plan mode and Run mode point to it
+t "S2 DoD6: tess.md has one '## Feature step tests' section" test "$(grep -Ec '^## Feature step tests[[:space:]]*$' "$T")" = 1
+t "S2 DoD6: that section follows a wider line" item_has "Feature step tests" "$T" 'wide'
+t "S2 DoD6: that section uses the default when the line is missing" \
+  item_has "Feature step tests" "$T" "missing|absent|no such line|without (the|a|it)|isn't there|not there|has none|no line" 'default'
+t "S2 DoD6: Run mode points to the Feature step tests line, not a second copy of the rule" \
+  item_has "Run mode" "$T" 'Feature step tests'
+t "S2 DoD6: Plan mode points to the Feature step tests line too" \
+  item_has "Plan mode" "$T" 'Feature step tests'
+# Amendment a (2026-12-09): a narrower line is followed as written, and the report names what it left out
+t "Amend a: a narrower line is followed as written" \
+  item_has "Feature step tests" "$T" 'narrow' 'as written|follow|exactly|literally|obey|apply'
+t "Amend a: the test report names what a narrower line left out" \
+  item_has "Feature step tests" "$T" 'narrow' 'report|Not verified' 'left out|leaves? out|leaving out|omit|dropped|drops?|not run|skipped|without|excluded'
+narrow_ignored() { items "Feature step tests" "$T" | grep -Ei 'narrow' | grep -Eiq "ignore|disregard|guess|use the default instead|widen it"; }
+t "Amend a: nothing says to ignore a narrower line or to guess at it" test "$(narrow_ignored && echo yes || echo no)" = no
 t "S2 DoD6: 'never the shared suites' is tied to the default line" \
   sent_has "Run mode" "$T" 'shared suite' 'default|Feature step tests|unless|wider'
 
