@@ -64,7 +64,8 @@ Releasing in DEVELOPING.md).
   plus uncommitted work), so a changed file Bob left out of his request is Must Fix. Her
   `REVIEW-FEEDBACK.md` opens with a Definition of Done table, one graded row for each item in the
   brief, and a `fail` also appears under Must fix. In a re-review she updates only the rows the
-  fixes touch. Ada's spawn prompt no longer sends her to `REVIEW-REQUEST.md` first.
+  fixes touch. Ada's spawn prompt no longer sends her to `REVIEW-REQUEST.md` first. Tess's run
+  lists the changed files from git the same way, and reports any her test plan doesn't cover.
 - **New standards P42 to P46: less custom code, and a reviewer who looks for more.** Bob builds
   to them and Claudia reviews against them, on every project. P42: use WordPress core or WooCommerce,
   then the project's own code, then an installed plugin, before writing custom code, and never cut
