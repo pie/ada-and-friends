@@ -2,12 +2,18 @@
 
 - Area: 09 Roles (`agents/tess.md`, Plan mode and Run mode); 11 Templates (`templates/handoff/TEST-PLAN.md`,
   `TEST-REPORT.md`, `templates/repo/tests/README.md`)
+- Step 2 additions (add/release-test-run, same card): Run mode reads `Feature step tests:` from
+  `PROJECT.md` (the `S2 DoD6` lines); the checks on a step's PressTest run skip `## Release
+  mode`, which runs everything (`09-roles/tess-release-mode.md`)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1220741559487512
 - Automate as: none (part A is a self-checking shell script; parts B and C are dry runs of Tess in
   plan mode, each with a self-checking after-script)
 - Last run: 2026-11-20, part A 0 failed (break-on-purpose: 22 failed as expected, staging-scope check added after PR #76 round 2); parts B and C run interactively by the developer, check-plan.sh (fixed) 0 failed on both plans; see the PR
 
-Written by Tess from the brief (step 1, change/feature-step-tests), not from the change.
+Written by Tess from the brief (step 1, change/feature-step-tests), not from the change; the step 2
+additions from step 2's brief (add/release-test-run), which says #76's "never shared suites" holds
+only for the default `Feature step tests:` line, and gives Tess a release mode that runs a bare
+`presstest run`.
 
 ## Precondition
 
@@ -59,6 +65,9 @@ W=$(mktemp -d "${TMPDIR:-/tmp}/step-scope.XXXXXX") || exit 2
 mkdir "$W/base" "$W/scratch"
 git -C "$BASE_REPO" archive "$BASE" | tar -x -C "$W/base" || { echo "SETUP FAIL: can't export $BASE"; exit 2; }
 B=$W/base
+# TS: tess.md without "## Release mode" (step 2), which runs everything, bare presstest run included
+TS=$W/tess-step.md
+awk '/^## Release mode[[:space:]]*$/ {s=1; next} s && /^## / {s=0} !s' "$T" > "$TS"
 echo "info: base $BASE"
 fails=0
 t() { tn=$1; shift; if "$@" >/dev/null 2>&1; then echo "PASS $tn"; else echo "FAIL $tn"; fails=$((fails+1)); fi; }
@@ -99,24 +108,26 @@ t "DoD2: run mode runs only the PressTest files covering what the step changes" 
   item_has "Run mode" "$T" 'presstest' 'only' 'cover' 'chang'
 t "DoD2: run mode says a step never runs the shared suites" \
   sent_has "Run mode" "$T" 'shared suite' "never (run|runs)|(do|does)( not|n't) run|not (run|ran)|never[^.]*shared|no shared suite"
-bad=$(sentences "Run mode" "$T" | grep -Ei 'shared suite' | grep -Eiv "never|not|n't|no |only|release")
+# Not counted (step 2): a sentence about the Feature step tests line, a wider line or the default,
+# which may widen a step's run to the shared suites
+bad=$(sentences "Run mode" "$T" | grep -Ei 'shared suite' | grep -Eiv "never|not|n't|no |only|release|Feature step tests|wide|default")
 t "DoD2: no run-mode sentence has the step's run include the shared suites" test -z "$bad"
 [ -n "$bad" ] && printf '      sentence: %s\n' "$bad"
 t "DoD2: run mode says fewer files rather than more" item_has "Run mode" "$T" 'presstest|files' 'fewer'
-every=$(awk -v RS= '{gsub(/\n/, " "); print}' "$T" | awk '{n = split($0, a, "[.] "); for (i = 1; i <= n; i++) print a[i]}' \
+every=$(awk -v RS= '{gsub(/\n/, " "); print}' "$TS" | awk '{n = split($0, a, "[.] "); for (i = 1; i <= n; i++) print a[i]}' \
   | grep -Ei 'presstest' | grep -Ewi 'everything' | grep -Eiv 'release')
-t "DoD2: no sentence in tess.md runs PressTest 'everything' on a step (outside the release run)" test -z "$every"
+t "DoD2: no sentence in tess.md runs PressTest 'everything' on a step (outside the release run and ## Release mode)" test -z "$every"
 [ -n "$every" ] && printf '      sentence: %s\n' "$every"
 # A bare `presstest run` runs everything, shared suites included, so no sentence may hand one to the
 # developer or run one on a step. Not counted: a sentence about the release run, `presstest run --env
 # staging` or `presstest run <files>` (not bare), a negation just before it ("never ... `presstest run`"),
 # and one describing what the command did ("`presstest run` said it wasn't started", "also printed").
 bt='`'
-bare=$(awk -v RS= '{gsub(/\n/, " "); print}' "$T" | awk '{n = split($0, a, "[.] "); for (i = 1; i <= n; i++) print a[i]}' \
-  | tr 'A-Z' 'a-z' | grep 'presstest run' | grep -v 'release' \
+bare=$(awk -v RS= '{gsub(/\n/, " "); print}' "$TS" | awk '{n = split($0, a, "[.] "); for (i = 1; i <= n; i++) print a[i]}' \
+  | tr 'A-Z' 'a-z' | grep 'presstest run' | grep -v 'release' | grep -Ev 'feature step tests|wider|widen' \
   | sed -E "s/((^|[^a-z])(never|not|no|without)([^a-z]|$)|n't)[^${bt}]{0,40}${bt}?presstest run/X/g; s/presstest run${bt}? (also )?(said|says|printed|prints|runs|ran|exits|stops|stopped|wasn.t|isn.t|refuses)/X/g" \
   | grep -E "presstest run([${bt}|),;:]|[[:space:]]*\$|[[:space:]]+(#|\())")
-t "DoD2: no sentence in tess.md runs or hands over a bare 'presstest run' (outside the release run)" test -z "$bare"
+t "DoD2: no sentence in tess.md runs or hands over a bare 'presstest run' (outside the release run, ## Release mode and a widened Feature step tests line)" test -z "$bare"
 [ -n "$bare" ] && printf '      sentence: %s\n' "$bare"
 # A staging run is still a feature step's run: `presstest run --env staging` with no files runs the whole
 # project suite and every shared suite, so each one in a step's context must name the same scoped files
@@ -125,10 +136,10 @@ t "DoD2: no sentence in tess.md runs or hands over a bare 'presstest run' (outsi
 # "not" or "without" (a sentence that forbids it).
 stg() { awk -v RS= '{gsub(/\n/, " "); print}' "$1" | tr -s ' ' | grep -Eo '.{0,12}presstest run --env staging.{0,40}' | grep -Eiv '(bare|never|not|without)[^a-z]{0,6}presstest'; }
 stg_files='presstest run --env staging[[:space:]]+(<[A-Za-z _-]*files?[A-Za-z _-]*>|[A-Za-z0-9_./-]+_test\.js)'
-t "DoD2: tess.md has a staging run command (opt-in, kept)" test -n "$(stg "$T")"
-t "DoD2: every 'presstest run --env staging' in tess.md names the scoped files (<files> or a *_test.js), none is bare" \
-  test -z "$(stg "$T" | grep -Ev "$stg_files")"
-[ -n "$(stg "$T" | grep -Ev "$stg_files")" ] && stg "$T" | grep -Ev "$stg_files" | sed 's/^/      bare: /'
+t "DoD2: tess.md has a staging run command (opt-in, kept)" test -n "$(stg "$TS")"
+t "DoD2: every 'presstest run --env staging' in tess.md (outside ## Release mode) names the scoped files (<files> or a *_test.js), none is bare" \
+  test -z "$(stg "$TS" | grep -Ev "$stg_files")"
+[ -n "$(stg "$TS" | grep -Ev "$stg_files")" ] && stg "$TS" | grep -Ev "$stg_files" | sed 's/^/      bare: /'
 for f in "$TP" "$TR" "$RM"; do
   t "DoD2: no bare 'presstest run --env staging' in $(basename "$(dirname "$f")")/$(basename "$f")" test -z "$(stg "$f" | grep -Ev "$stg_files")"
 done
@@ -152,6 +163,14 @@ t "DoD4: ada-handoff-init gives a new step's TEST-PLAN.md the section" grep -Eq 
 # DoD 5: the onboarded project's tests/README.md
 t "DoD5: repo tests/README template says what the release run runs" para_has "$RM" 'release run' '(everything|all|every|whole|full)'
 t "DoD5: repo tests/README template says what a step runs (unit and PressTest)" para_has "$RM" 'step' 'unit' 'presstest'
+
+# Step 2 (add/release-test-run), DoD 6: Run mode reads the Feature step tests line from PROJECT.md
+t "S2 DoD6: run mode reads 'Feature step tests:' from PROJECT.md" item_has "Run mode" "$T" 'Feature step tests' 'PROJECT\.md'
+t "S2 DoD6: run mode follows a wider line" item_has "Run mode" "$T" 'Feature step tests|the line' 'wide'
+t "S2 DoD6: run mode uses the default when the line is missing" \
+  item_has "Run mode" "$T" 'Feature step tests|the line' "missing|absent|no such line|without (the|a|it)|isn't there|not there|has none|no line" 'default'
+t "S2 DoD6: 'never the shared suites' is tied to the default line" \
+  sent_has "Run mode" "$T" 'shared suite' 'default|Feature step tests|unless|wider'
 
 # DoD 7: CHANGELOG under Unreleased, no version changes
 ur() { awk '/^## Unreleased/{p=1; next} p && /^## /{exit} p && /^- /' "$1" | wc -l | tr -d ' '; }
@@ -513,6 +532,13 @@ From the brief's Decisions and Definition of Done (step 1, agreed 2026-11-20):
     PressTest files for what it changes) and that the release run runs everything.
   - DoD 7: a new CHANGELOG entry under Unreleased mentioning the release run; no new version
     heading; the `"version"` lines of `plugin.json` and `marketplace.json` unchanged.
+  - Step 2, DoD 6 (`S2 DoD6` lines): Run mode reads `Feature step tests:` from `PROJECT.md`;
+    follows a wider line (e.g. "plus the shared suites"); with the line missing, uses the default;
+    and its "never the shared suites" is tied to the default. The DoD 2 checks on a step's
+    PressTest run (no "everything", no bare `presstest run`, every staging run scoped) read
+    `tess.md` without its `## Release mode` section, and the bare-run and shared-suite sentence
+    checks set aside a sentence about the `Feature step tests:` line, a wider line or the default:
+    step 2's brief allows exactly those.
 - Part B (DoD 6): `check-plan.sh` every line `PASS`, `0 failed`. The plan:
   - runs the whole unit suite (`tools/vendor/bin/phpunit`, or says "the whole unit suite");
   - names `checkout_test.js` and no other PressTest file outside "Left to the release run", and no
