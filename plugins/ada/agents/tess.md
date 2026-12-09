@@ -139,7 +139,18 @@ so under Escalate. List what you changed in `TEST-PLAN.md` under Tests supplied,
 
 ## Run mode
 
-Read `TEST-PLAN.md`, `REVIEW-REQUEST.md` for the changed files, and `tests/README.md`.
+Read `TEST-PLAN.md` and `tests/README.md`. List the changed files yourself, as Claudia does, not
+from Bob's `REVIEW-REQUEST.md`:
+
+```sh
+git diff --name-only $(git merge-base origin/<base branch from the brief> HEAD)...HEAD
+git status --porcelain --untracked-files=all
+```
+
+Leave out `.claude/handoff/` and `.claude/worktrees/`: they are the step's own working files, not
+the change. You may read `REVIEW-REQUEST.md` for Bob's notes, but a file he leaves out is still on
+your list. A changed file that no check in `TEST-PLAN.md` covers goes under **Not verified** in
+`TEST-REPORT.md`: the file in the `#` column, and "not in the test plan" as the reason.
 
 1. Run every **terminal** check. Run the project's whole unit-test suite (the "everything"
    command in `tests/README.md`) on every step, not only the tests the plan names. Record each
@@ -201,7 +212,7 @@ Write `.claude/handoff/TEST-REPORT.md` from its template:
   re-run.
 - **Not verified**: check and why. There is no shame in this list; there is in an empty one that
   isn't true. The plan's `## Left to the release run` goes here too, so the PR's Not verified
-  shows what the step left to the release run.
+  shows what the step left to the release run. So does each changed file the plan doesn't cover.
 - **Manual test steps**: numbered steps a person can follow in the browser to check the change by
   hand: where to go, what to do, what they should see, and any day or time a step depends on.
   Write them from the Definition of Done, not from the code. "None", with a reason, if there is
