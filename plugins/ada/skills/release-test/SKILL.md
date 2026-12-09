@@ -10,7 +10,10 @@ step: there is no brief, no Bob and no Claudia, and nothing in it is committed o
 1. **The branches.** Read `.claude/team/PROJECT.md`, Code and branches. The release branch is the
    `PR into` branch (e.g. `next-release`). The production branch is the `Branch from` branch, the
    one the release PR goes into (e.g. `main`). If either line is missing, say so and stop.
-2. **The worktree.** Run `git fetch origin <release>`, then
+2. **The worktree.** Run `git branch --show-current`. If it prints `release-test/<YYYY-MM-DD>`
+   with today's date, this session was started in the run's worktree (the `cd` fallback below).
+   Its path is what `git rev-parse --show-toplevel` prints. Skip to step 3. Otherwise run
+   `git fetch origin <release>`, then
    `ada-worktree new release-test/<YYYY-MM-DD> origin/<release>`, with today's date. It makes a
    throwaway branch from the release branch in its own worktree, and prints the worktree's path
    on its last line.
@@ -47,16 +50,18 @@ step: there is no brief, no Bob and no Claudia, and nothing in it is committed o
      path, for the developer to post when the PR is open, and post nothing.
 8. **Tidy up.**
    - If the developer pointed the local site at the worktree (4), ask them to point it back now.
-   - Leave the worktree with the `ExitWorktree` tool, keeping the worktree and its branch
-     (`ada-worktree remove` refuses the worktree it runs in). If `ExitWorktree` isn't available,
-     tell the developer to run `ada-worktree remove <path>` from the main checkout, and stop
-     there.
-   - Offer `ada-worktree remove <path>`, and run it only on the developer's yes. It copies the
-     report to the main checkout's `.claude/handoff/archive/<date>-<slug>/` and deletes the
-     worktree. If it refuses (untracked files, say), show what it printed.
-   - `ada-worktree remove` never deletes a branch. Give the developer
-     `git branch -D release-test/<YYYY-MM-DD>` to delete the throwaway branch; don't run it
-     yourself.
+   - If you moved the session in with `EnterWorktree` (2), leave the worktree with the
+     `ExitWorktree` tool, keeping the worktree and its branch (`ada-worktree remove` refuses the
+     worktree it runs in). Then offer `ada-worktree remove <path>`, and run it only on the
+     developer's yes. It copies the report to the main checkout's
+     `.claude/handoff/archive/<date>-<slug>/` and deletes the worktree. If it refuses (untracked
+     files, say), show what it printed.
+   - If the session was started in the worktree (the `cd` fallback), or `ExitWorktree` isn't
+     available, there is no worktree for you to leave. Tell the developer to run
+     `ada-worktree remove <path>` from the main checkout, after this session ends.
+   - `ada-worktree remove` never deletes a branch. In either case, give the developer
+     `git branch -D release-test/<YYYY-MM-DD>` to delete the throwaway branch, to run after the
+     remove; don't run it yourself.
 
 ## Never
 

@@ -2,8 +2,8 @@ Release ready: NO
 
 # Release test report
 
-Written by Tess in release mode (`/ada:release-test`). When the line above says YES is in
-`agents/tess.md`, Release mode. Ada posts this file on the release PR, after the developer's yes.
+Written by Tess in release mode (`/ada:release-test`). Release mode in `agents/tess.md` says when
+the line above is YES. Ada posts this file on the release PR, after the developer's yes.
 
 - Release branch:
 - Commit (SHA):
@@ -14,8 +14,8 @@ Written by Tess in release mode (`/ada:release-test`). When the line above says 
 
 ## Run record
 
-Each command run, in order, and its last line. `ada-clock status`'s first line before and after
-the clock checks goes here too.
+Each command run, in order, and its last line. `ada-clock status`'s first line, before the
+PressTest run and after a `presstest run --clock`, goes here too.
 
 | Command | Last line |
 |---|---|

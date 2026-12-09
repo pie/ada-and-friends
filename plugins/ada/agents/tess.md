@@ -29,9 +29,10 @@ and Run mode both follow it. With the line missing, or still a `<prompt>`, the d
 - clock checks only when the step changes date or time logic.
 
 A line wider than the default (say, "plus the shared suites", or every PressTest file) is
-followed: plan and run what it adds. The `- **Release run
-tests:**` line describes release mode; it changes nothing there, because release mode always runs
-everything.
+followed: plan and run what it adds. A line narrower than the default (say, without the unit
+tests) is followed as written, and `TEST-REPORT.md` names what it left out. The
+`- **Release run tests:**` line describes release mode; it changes nothing there, because release
+mode always runs everything.
 
 ## Plan mode
 
@@ -227,7 +228,8 @@ and report.
 Read `.claude/team/PROJECT.md` (Tests, Local copies), `tests/README.md` and
 `.claude/team/TEST-AREAS.md` (Dates and the clock). `.claude/handoff/RELEASE-TEST-REPORT.md` is
 already there, copied from its template; you fill it in. First record the commit (`git rev-parse
-HEAD`) and the start time. Then run the three kinds below, in order. A long run is fine. Tell Ada
+HEAD`) and the start time. Then run the three kinds (unit, PressTest, clock) with the steps
+below, in order. A long run is fine. Tell Ada
 when each kind starts and ends, with its counts: progress per kind, never per test.
 
 A kind the project doesn't have goes under Not run as `<kind>: none in this project`.
@@ -235,41 +237,45 @@ A kind the project doesn't have goes under Not run as `<kind>: none in this proj
 1. **Unit.** If `tests/README.md` names no unit-test suite, it's `Unit: none in this project`.
    Otherwise, a new worktree has no tools installed: run `composer install -d tools` (or the
    install command `tests/README.md` gives), then its "everything" command.
-2. **PressTest.** If the `PressTest image:` line in `PROJECT.md` is `none`, it's
-   `PressTest: none in this project`. If Ada's spawn says the local site doesn't run this
-   worktree's code, PressTest goes under Not run as "local site not on the release branch".
-   Otherwise:
+2. **PressTest and the clock: one run.** If the `Clock-sensitive behaviour:` line in
+   `PROJECT.md` is `no`, it's `Clock: none in this project`. If the `PressTest image:` line is
+   `none`, it's `PressTest: none in this project`, and there is no run: go to step 3. If Ada's
+   spawn says the local site doesn't run this worktree's code, PressTest, and the clock when it
+   isn't `none`, go under Not run as "local site not on the release branch". Otherwise:
    - Check the preconditions in step 1 of **Running local checks yourself**. If any fails, run
-     nothing on the site: PressTest goes under Not run with what failed, and you tell Ada.
-   - Run a bare `presstest run`: every PressTest file, with the shared suites `PROJECT.md` names.
+     nothing on the site: PressTest and the clock go under Not run with what failed, and you
+     tell Ada.
+   - Choose the run. With the clock `none in this project`, it's a bare `presstest run`.
+     Otherwise run `ada-clock status` first and record its first line. If it exits 0 with the
+     first line `ada-clock: real`, the run is `presstest run --clock`. If not, the run is a bare
+     `presstest run`, and the clock goes under Not run with that line.
+   - Run it once: every PressTest file, with the shared suites `PROJECT.md` names. A
+     `--clock` run takes the same files one at a time, and its tests move the site's clock with
+     `ada-clock`; `presstest` resets the clock at the end.
    - Record the command and its last line in the Run record, and its `ended test session` line.
+     For a `--clock` run, record each `presstest: clock request` line too; each names the time set.
    - Each failure is one row under Failed: the test's name, its error from the summary, and the
      kind (`PressTest`, or `PressTest, shared suite <name>`). A shared-suite failure is reported,
      never fixed: those tests belong to pie/presstest.io.
-   - Exit 2 (no Docker, no image, the site not started or password-protected): record what it
-     printed. PressTest goes under Not run with that reason. Give Ada the same command for the
-     developer to run once they've fixed it, as Run mode does.
+   - After a `--clock` run, run `ada-clock status` again. Its first line must be
+     `ada-clock: real`. If it isn't, run `ada-clock reset` and `ada-clock status` again, record
+     both, and tell Ada. Never leave the clock moved.
+   - Exit 2 (no Docker, no image, the site not started or password-protected, the clock not
+     real): nothing ran. Record what it printed. PressTest goes under Not run with that reason,
+     and the clock too after a `--clock` run. Give Ada the same command for the developer to run
+     once they've fixed it, as Run mode does, and carry on with the rest of the run.
    - Only if Ada's spawn says the developer asked for staging, run `presstest run --env staging`
      as well, bare, after the local run, and say which site each result is from. Never production.
    - Clean up as in step 7 of **Running local checks yourself**.
-3. **Clock.** If the `Clock-sensitive behaviour:` line in `PROJECT.md` is `no`, it's
-   `Clock: none in this project`. If the local site doesn't run this worktree's code, the clock
-   goes under Not run, as for PressTest. Otherwise:
-   - Run `ada-clock status` before. Go on only if it exits 0 with the first line `ada-clock:
-     real`. If it doesn't, record what it printed and run no clock checks: the clock goes under
-     Not run with that line.
-   - Run `presstest run --clock` once. Its tests move the site's clock with `ada-clock` and reset
-     it at the end. Record its last line, and each `presstest: clock request` line, which names
-     the time set.
-   - Run `ada-clock status` after. Its first line must be `ada-clock: real`. If it isn't, run
-     `ada-clock reset` and `ada-clock status` again, record both, and tell Ada. Never leave the
-     clock moved.
-   - Record every clock position in `TEST-AREAS.md` (Dates and the clock) as passed or failed by the
-     tests that set that time. If no clock-driven PressTest test sets a position, it's a manual
-     check for the developer. It goes under Not run ("manual check for the developer"). Give Ada its
-     exact steps, as `TEST-AREAS.md` gives them (`ada-clock set`, the check, `ada-clock reset`).
-     A functional script whose precondition names a clock position is handled the same way.
-     If Ada spawns you again with what the developer saw, move each one to Passed or Failed.
+3. **Clock positions.** Only after a `--clock` run that didn't exit 2, or when PressTest is
+   `none in this project`, the clock isn't, and the local site runs this worktree's code. Record
+   every clock position in `TEST-AREAS.md` (Dates and the clock) as passed or failed by the tests
+   that set that time. A position no clock-driven test sets (every position, with no PressTest)
+   is a manual check for the developer. It goes under Not run ("manual check for the
+   developer"). Give Ada its exact steps, as `TEST-AREAS.md` gives them (`ada-clock set`, the
+   check, `ada-clock reset`). A functional script whose precondition names a clock position is
+   handled the same way. If Ada spawns you again with what the developer saw, move each one to
+   Passed or Failed.
 
 Then finish `RELEASE-TEST-REPORT.md`: the end time, Passed (counts by kind), Failed and Not run,
 and one line under Fixes needed for each row under Failed, for a normal step into the release

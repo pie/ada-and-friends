@@ -13,8 +13,9 @@ Releasing in DEVELOPING.md).
   have is `none in this project` and doesn't block a YES. On your yes, Ada posts the report as a
   comment on the open release PR; she never opens, labels, merges or pushes anything. The
   `PROJECT.md` template has two new lines in Tests, `Feature step tests:` and `Release run
-  tests:`. Tess follows a `Feature step tests:` line wider than the default (say, with the shared
-  suites) on every step. Existing projects don't get the lines: without one, Tess keeps the default.
+  tests:`. Tess follows a `Feature step tests:` line on every step: one wider than the default
+  (say, with the shared suites), or one narrower, whose test report names what it left out.
+  Existing projects don't get the lines: without one, Tess keeps the default.
 - **Brief approval by area.** A project can list its areas of concern, each with its approvers,
   in a table in `PROJECT.md`'s Brief approval section (`| Area | Slug | Approved by |`, one row
   marked `(catch-all)`). `ada-brief areas` prints the areas in effect with their approvers, and the
