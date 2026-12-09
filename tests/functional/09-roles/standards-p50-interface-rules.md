@@ -6,10 +6,12 @@
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1219916805358331
 - Automate as: none (part A is a self-checking shell script; part B is a dry run of Claudia with a
   self-checking after-script; part C is read by a person)
-- Last run: 2026-12-07, part A passed (0 failed; broken run: 51 failed); parts B and C not run (see the PR)
+- Last run: 2026-12-09, part A passed (270 PASS, 0 failed, DESC_MAX 379; broken run on origin/next-release: 90 failed, exit 1); parts B and C not run (see the PR)
 
 Written by Tess from the brief (Unit B: Forms, states and interactions P rules), not from the
-change. Iris's side, as a dry run, is `tests/functional/13-design/iris-signoff-asks-for-empty-state.md`.
+change. Updated 9 Dec for the PR #84 review round (REVIEW-FEEDBACK items 1 to 9, agreed in the
+brief's Amendments): the rules are now P50 to P61, and part A has a block of checks for the
+agreed outcomes, headed "The 9 Dec review round". Iris's side, as a dry run, is `tests/functional/13-design/iris-signoff-asks-for-empty-state.md`.
 
 ## Precondition
 
@@ -166,7 +168,7 @@ done
 # Forms
 t "DoD1 forms: every field labelled" some_sentence 'field|input' 'label'
 t "DoD1 forms: errors beside the field" some_sentence 'error' 'beside|next to|alongside|by the field|under the field|below the field'
-t "DoD1 forms: focus moves to the first error on submit" some_sentence 'focus' 'first' 'error'
+t "DoD1 forms: focus moves to the first error on submit (to the error summary when there is one: see R2)" some_rule 'focus' 'first' 'error'
 t "DoD1 forms: correct autocomplete, type and inputmode" some_rule 'autocomplete' 'inputmode' 'type'
 t "DoD1 forms: never block paste" some_sentence 'paste' "never|not|n't|don"
 t "DoD1 forms: don't disable submit before it is pressed" some_sentence 'disabl' 'submit|button' "never|not|n't" 'before|until'
@@ -176,8 +178,8 @@ t "DoD1 forms: warn before leaving with unsaved changes" some_sentence 'unsaved'
 t "DoD1 forms: trim whitespace" some_sentence 'trim' 'space'
 # States
 t "DoD1 states: empty, error and very long content each designed" some_rule 'empty' 'error' 'long'
-t "DoD1 states: every screen has a next step or a way to recover" some_rule 'next step' 'recover'
-t "DoD1 states: currency and dates formatted for the locale" some_sentence 'currenc|price' 'date' 'locale'
+t "DoD1 states: empty and error screens have a next step or a way to recover" some_rule 'next step' 'recover'
+t "DoD1 states: currency and dates formatted for the locale" some_rule 'currenc|price' 'date' 'locale'
 # Interactions
 t "DoD1 interactions: a loading button keeps its label" some_sentence 'loading|progress|busy|submitting|sending' 'label' 'keep|kept|stay|still'
 t "DoD1 interactions: destructive actions confirmed or can be undone" some_sentence 'destructive|delet|remov' 'confirm' 'undo|undone'
@@ -203,8 +205,8 @@ left "zoom (P35)" 'zoom'
 left "keyboard (operating the page; the on-screen keyboard that inputmode picks is in scope)" 'keyboard' 'inputmode|on-?screen|phone|mobile|touch'
 left "colour alone (P34)" 'colou?r alone|only (by|with|in|through) colou?r|colou?r (is|as) the only'
 left "contrast (P32, P33)" 'contrast'
-bad=$(allr | sentences | grep -Ei 'focus' | grep -Evi 'error|invalid' | grep -Ev 'P3[2-9]')
-t "DoD1 left out: focus (P33), other than focus moving to the first error" test -z "$bad"
+bad=$(allr | sentences | grep -Ei 'focus' | grep -Evi 'error|invalid|summary' | grep -Ev 'P3[2-9]')
+t "DoD1 left out: focus (P33), other than focus moving to the error summary or the first field in error" test -z "$bad"
 [ -n "$bad" ] && printf '      sentence: %s\n' "$bad"
 
 # DoD 2: the description and title
@@ -217,6 +219,9 @@ echo "info: description $dlen characters (released: $blen; limit $DESC_MAX)"
 t "DoD2: description at most $DESC_MAX characters [$dlen]" test "$dlen" -le "$DESC_MAX"
 t "DoD2: description names P32 to P39" txt_has "$desc" 'P32' 'P39'
 t "DoD2: description names the new rules (P50)" txt_has "$desc" 'P50'
+printf '%s\n' "$desc" > "$W/desc"; cited "$W/desc" > "$W/desc-c"
+cites_range() { cites 50 "$1" && cites 61 "$1"; }
+t "DoD2: description's range runs to P61 (P50 to P61, or P50 onwards)" cites_range "$W/desc-c"
 t "DoD2: description says interface" txt_has "$desc" 'interface'
 t "DoD2: description still says visual accessibility" txt_has "$desc" 'visual accessibility'
 title=$(grep -m1 '^# ' "$A")
@@ -309,6 +314,129 @@ done
 for f in tests/functional/09-roles/standards-p50-interface-rules.md tests/functional/13-design/iris-signoff-asks-for-empty-state.md; do
   t "DoD9: $f exists" test -s "$REPO/$f"
 done
+
+# The 9 Dec review round (PR #84): the rules are P50 to P61 (the busy button and destructive actions
+# split into P58 and P59); severity is marked on each bullet; and the agreed changes to P50, P52, P54,
+# P56 and the URL rule. R1 severity, R2 error pattern and core notes, R3 unsaved changes, R4 numbering,
+# R5 next-step heading, R6 URL history, R7 label wrapping, R8 DESIGN.md template, R9 claudia.md.
+mkdir "$W/rr" "$W/b"
+for n in $new; do rule "$n" "$A" > "$W/rr/$n"; blocks "$W/rr/$n" | grep -E '^[[:space:]]*- ' > "$W/b/$n"; done
+# rule_has / rule_sent / rule_bullet <n> <regex>...: rule Pn (all of it, one sentence, one bullet) matches every regex
+rule_has() { rn=$1; shift; [ -f "$W/r/$rn" ] && all_match "$@" < "$W/r/$rn"; }
+rule_sent() { rn=$1; shift; [ -f "$W/r/$rn" ] && sentences < "$W/r/$rn" | all_match "$@"; }
+rule_bullet() { rn=$1; shift; [ -s "$W/b/$rn" ] && all_match "$@" < "$W/b/$rn"; }
+some_bullet() { cat "$W"/b/* 2>/dev/null | all_match "$@"; }
+# first_rule <regex>...: the first new rule matching every regex (0 if none)
+first_rule() { for fr in $new; do all_match "$@" < "$W/r/$fr" && { echo "$fr"; return; }; done; echo 0; }
+r_lab=$(first_rule 'label' 'autocomplete'); r_paste=$(first_rule 'paste'); r_err=$(first_rule 'error summary')
+r_unsaved=$(first_rule 'unsaved'); r_busy=$(first_rule 'label' 'width' 'progress|busy|spinner')
+r_destr=$(first_rule 'destructive|delet' 'undo'); r_url=$(first_rule 'filter' 'paginat' 'URL'); r_load=$(first_rule 'lazy')
+echo "info: by content: labels P$r_lab, paste P$r_paste, errors P$r_err, unsaved changes P$r_unsaved, busy button P$r_busy, destructive actions P$r_destr, URL P$r_url, loading P$r_load"
+
+# R4: numbering. P58 is two rules; everything after it moves up one.
+t "R4: the new rules are exactly P50 to P61, twelve, with P58 split in two [${new:-none}]" test "$(echo $new)" = "50 51 52 53 54 55 56 57 58 59 60 61"
+t "R4: P58 is the busy button, P59 destructive actions, P60 the URL rule, P61 loading (by content: $r_busy $r_destr $r_url $r_load)" test "$r_busy $r_destr $r_url $r_load" = "58 59 60 61"
+t "R4: P58 is the busy button alone: nothing about destructive actions or undo in it" nr rule_has "$r_busy" 'undo|destructive'
+t "R4: P59 is destructive actions alone: nothing about a spinner in it" nr rule_has "$r_destr" 'spinner'
+# xref <k> <topic regex>: sentences naming P<k> (other than as the end of a range, or the bare rule number
+# of a lead line) that are not about its topic
+xref() { k=$1; re=$2; flat < "$A" | sentences | grep -E "P$k([^0-9]|\$)" | grep -Ev '^\*+P[0-9]+$|\*\*P[0-9]+$' |
+  grep -Ev "(to |–|-)\`?P$k([^0-9]|\$)" | grep -Evi -- "$re"; }
+for spec in "58:disabl|busy|progress|spinner|label|twice|submitting|button|pressed" "59:destructive|delet|remov|confirm|undo" \
+  "60:filter|tab|paginat|URL|shar" "61:image|lazy|font|preload|dimension|load"; do
+  k=${spec%%:*}; re=${spec#*:}; bad=$(xref "$k" "$re")
+  t "R4: every mention of P$k elsewhere in the skill is about its topic" test -z "$bad"
+  [ -n "$bad" ] && printf '      sentence: %s\n' "$bad"
+done
+stale=$(grep -rnE 'P50`? ?(to|-|–|through) ?`?P60([^0-9]|$)|P6[2-9]([^0-9]|$)' "$P" "$REPO/.claude/team" "$REPO/README.md" "$REPO/CHANGELOG.md" "$REPO/DEVELOPING.md" 2>/dev/null)
+t "R4: no stale 'P50 to P60' (or P62 and up) in plugins/, .claude/team/, README.md, CHANGELOG.md, DEVELOPING.md" test -z "$stale"
+[ -n "$stale" ] && printf '      stale: %s\n' "$stale"
+printf '%s\n' "$(awk '/^## /{exit} {print}' "$A")" > "$W/intro"; cited "$W/intro" > "$W/intro-c"
+t "R4: the skill's intro cites the new rules, P50 to P61" cites_range "$W/intro-c"
+ur "$REPO/CHANGELOG.md" > "$W/ur"; cited "$W/ur" > "$W/ur-c"
+t "R4: the CHANGELOG's Unreleased entry cites P50 to P61" cites_range "$W/ur-c"
+reaches61() { grep -qE 'P61|from `?P50|P50`? onwards' "$1"; }
+grep -E '^\| *`standards` *\|' "$API" > "$W/api-std"; grep -E '^\| *`standards-accessibility` *\|' "$API" > "$W/api-acc"
+blocks "$ST" | grep 'standards-accessibility' > "$W/st-ptr"
+t "R4: API.md's standards row names P61 (or P50 onwards)" reaches61 "$W/api-std"
+t "R4: API.md's standards-accessibility row names P61 (or P50 onwards)" reaches61 "$W/api-acc"
+t "R4: standards/SKILL.md's pointer names P61 (or P50 onwards)" reaches61 "$W/st-ptr"
+
+# R1: severity. A WCAG failure is Must fix; a PIE extra is Must fix when broken outright, Should fix when a
+# judgement call; each bullet carries a WCAG reference or a lead **PIE:**, or the rule's title is marked
+# (**PIE**) (a rule with no WCAG part); a note on WooCommerce core aside. The marks match P32 to P39's.
+sev_pie() { flat < "$W/intro" | sentences | all_match 'PIE' 'Must fix' 'Should fix' 'outright|broken' 'judgement'; }
+sev_wcag() { flat < "$W/intro" | sentences | all_match 'WCAG' 'Must fix'; }
+t "R1: the intro's severity wording: a WCAG failure is Must fix" sev_wcag
+t "R1: ... and a PIE extra is Must fix when broken outright, Should fix when a judgement call" sev_pie
+old_sev() { flat < "$W/intro" | grep -qF 'go further than WCAG and are "Should fix"'; }
+t "R1: the old blanket wording (every PIE extra is Should fix) is gone" nr old_sev
+title_pie() { head -n 1 "$W/r/$1" | grep -q '\*\*[^*]*\*\* (\*\*PIE\*\*)'; }
+mark_gaps() { mg=$1
+  if title_pie "$mg"; then
+    :
+  elif [ -s "$W/b/$mg" ]; then
+    grep -Ev 'WCAG [0-9]|\*\*PIE:?\*\*' "$W/b/$mg" | grep -Evi 'core.*WooCommerce|WooCommerce.*core'
+  else
+    grep -Eq 'WCAG [0-9]|\*\*PIE:?\*\*' "$W/r/$mg" || echo "rule: no WCAG reference and no PIE mark"
+  fi | cut -c1-90; }
+mark_gaps_none() { [ -z "$(mark_gaps "$1")" ]; }
+for n in $new; do
+  t "R1: P$n marks each bullet with a WCAG reference or a lead **PIE:**, or the title with (**PIE**) (a rule with no bullets: somewhere in it)" mark_gaps_none "$n"
+  mark_gaps "$n" | sed 's/^/      unmarked: /'
+done
+t "R1: P50: the label bullet cites WCAG 1.3.1 and 3.3.2" some_bullet 'label' '1\.3\.1' '3\.3\.2'
+t "R1: P50: the autocomplete bullet cites WCAG 1.3.5" some_bullet 'autocomplete' '1\.3\.5'
+t "R1: P51: the password paste bullet cites (WCAG 3.3.8) in brackets" some_bullet 'password' '\([^)]*WCAG[^)]*3\.3\.8'
+t "R1: P51: the confirm-email part is marked PIE" rule_bullet "$r_paste" 'confirm' '\*\*PIE:?\*\*'
+t "R1: P52: a bullet cites WCAG 3.3.1 (identify the error)" rule_bullet "$r_err" '3\.3\.1'
+t "R1: P52: a bullet cites WCAG 3.3.3 (suggest a fix)" rule_bullet "$r_err" '3\.3\.3'
+t "R1: P52: the message beside the field is marked PIE" rule_bullet "$r_err" 'beside|next to|alongside|aria-describedby' '\*\*PIE:?\*\*'
+t "R1: P52: moving focus is marked PIE" rule_bullet "$r_err" 'focus' '\*\*PIE:?\*\*'
+t "R1: P58: the busy button is marked PIE" rule_has "$r_busy" '\*\*PIE:?\*\*'
+t "R1: P59: a bullet cites WCAG 3.3.4" rule_bullet "$r_destr" '3\.3\.4'
+t "R1: P59: ... for orders, payments and account data" rule_has "$r_destr" 'order' 'payment' 'account'
+
+# R2: the GOV.UK Design System error pattern, and notes on WooCommerce core in P50, P52 and P54
+t "R2: P52 (the error rule, by 'error summary'): a message beside each field, tied with aria-describedby and aria-invalid" rule_has "$r_err" 'aria-describedby' 'aria-invalid'
+t "R2: P52: the error summary at the top links to each field in error" rule_has "$r_err" 'summary' 'link'
+t "R2: P52: on submit, focus moves to the error summary when there is one" rule_sent "$r_err" 'focus' 'summary'
+t "R2: P52: otherwise focus moves to the first field in error" rule_has "$r_err" 'otherwise|no summary|without a summary|there is no|there isn' 'first field' 'focus'
+t "R2: P52: the old conflict ('never instead') is dropped" nr rule_has "$r_err" 'never instead'
+core_note() { rule_has "$1" 'core' 'WooCommerce' "(not|n.{1,3}t|never|no) .{0,40}(flag|rais|report|finding|fail|Must fix)"; }
+t "R2: P50 has a note that WooCommerce core's own forms are not flagged (P$r_lab)" core_note "$r_lab"
+t "R2: P52 has a note that WooCommerce core's own forms and notices are not flagged (P$r_err)" core_note "$r_err"
+t "R2: P54 has a note that WooCommerce core's own behaviour is not flagged (P$r_unsaved)" core_note "$r_unsaved"
+
+# R3: P54, the unsaved-changes prompt
+t "R3: P54: no prompt once the form is submitted (the handler is removed on submit)" \
+  rule_sent "$r_unsaved" 'submit' 'prompt|warn|handler|beforeunload|listener' 'no |not |never|n.{1,3}t |remov'
+t "R3: P54: no prompt on a form nobody has changed" \
+  rule_has "$r_unsaved" 'prompt|warn' 'nobody|unchanged|untouched|not (been )?(changed|edited|touched)|n.{1,3}t (been )?(changed|edited|touched)|no changes'
+t "R3: P54: checkout is excluded, including the redirect to a payment gateway" rule_sent "$r_unsaved" 'checkout' 'redirect' 'gateway|payment'
+t "R3: P54: no longer says 'after a successful save or submit'" nr rule_has "$r_unsaved" 'after a successful|successful (save|submit)'
+
+# R5: the next-step rule's heading says what the body covers
+lead_next=$(grep -E '^\*\*P[0-9]+\. ' "$A" | grep -Ei 'next step|recover')
+t "R5: the next-step rule's heading names empty and error screens" txt_has "$lead_next" 'empty' 'error'
+t "R5: no 'Every screen has a next step' heading in the skill" nr grep -qi 'every screen' "$A"
+t "R5: nor in plugins/, .claude/team/, README.md or the CHANGELOG" nr grep -rqiE 'every screen (has|needs|gets) a next step' "$P" "$REPO/.claude/team" "$REPO/README.md" "$REPO/CHANGELOG.md"
+
+# R6: the URL rule allows pushState or replaceState, restored on popstate
+t "R6: the URL rule (P60) allows history.pushState() or history.replaceState()" rule_has "$r_url" 'pushState' 'replaceState'
+t "R6: ... and restores the state on popstate" rule_has "$r_url" 'popstate'
+
+# R7: a field wrapped inside its label counts as labelled
+t "R7: P50 allows a field wrapped inside its <label> as well as for/id" rule_sent "$r_lab" 'wrap|inside|within|nest' 'label'
+
+# R8: the DESIGN.md template names the open P55 to P57 failures too (the design skill hands back with them)
+cited "$DT" > "$W/dt-c"
+for n in 55 56 57; do t "R8: the DESIGN.md template names P$n alongside P32 to P39 (failures sent back with 'Design not agreed')" cites "$n" "$W/dt-c"; done
+t "R8: ... and still names P32 to P39" sh -c "grep -qx 32 '$W/dt-c' && grep -qx 39 '$W/dt-c'"
+
+# R9: claudia.md's agreed-design check against P32 to P39 reads together with her check of P50 to P61
+t "R9: claudia.md item 2 still checks an agreed design against P32 to P39" blocks_has "$W/item2" 'agreed' 'P32'
+t "R9: ... and that paragraph names the P50 to P61 check as well" blocks_has "$W/item2" 'agreed' 'P32' 'P5[0-9]|P6[01]'
 
 # Sequence: the DESIGN.md template across a step boundary (ada-handoff-init, API.md)
 mkrepo() { mkdir -p "$1" && git -C "$1" init -q && git -C "$1" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m init; }
@@ -779,9 +907,11 @@ part A's `info:` lines. For each item, write down yes or no, and for a no, the l
    another guide.
 3. No house copy style (how to word buttons or messages) and no matters of taste (which layout or
    colour looks better).
-4. A reader can tell each new rule's severity (Must fix or Should fix), from the rule or from the
-   skill's severity line. If not, note it: the brief doesn't say which they are (TEST-PLAN.md,
-   Escalate 2).
+4. A reader can tell each new rule's severity from the rule and the intro's severity sentence: each
+   bullet carries a WCAG reference (a failure is Must fix) or a lead **PIE:** (or the rule's title
+   ends "(**PIE**)", when no part of it is WCAG) (Must fix when
+   broken outright, Should fix when a judgement call), and no bullet claims a WCAG criterion
+   that doesn't cover it. If not, note it.
 5. Each `info: only P32 to P39` line from part A: the sentence is about the visual accessibility
    rules alone (contrast, colour, text size, reflow, focus, targets, motion, images of text), so it
    still means only P32 to P39. Expected: the design test's "Don't offer it when" paragraph (a fix
@@ -805,21 +935,21 @@ From the brief's Decisions and Definition of Done (Unit B, agreed, with its 7 De
 - Part A: every line `PASS` (or `SKIP` for `claude plugin validate` without `claude`), `0 failed`,
   exit 0. In detail:
   - DoD 1: 4 to 12 new rules (near ten numbers, not twenty; at least one for each of Forms, States,
-    Interactions and Performance), numbered P50, P51, … with no gap, each used once, all in
+    Interactions and Performance; after the 9 Dec review round, exactly twelve, P50 to P61), numbered P50, P51, … with no gap, each used once, all in
     `standards-accessibility/SKILL.md`, each with a bold lead `**Pnn. …**` and a why (a reason in every bullet, or a closing `Why:` paragraph covering them; a rule with no bullets, one reason in it: `Why:`, "because", "so that", ", so ", "otherwise", "since"), under a `## `
     heading the released skill doesn't have, after P39. Between them they say: every field
-    labelled; errors beside the field; on submit, focus moves to the first error; correct
+    labelled; errors beside the field; on submit, focus moves to the error summary when there is one, otherwise to the first field in error; correct
     `autocomplete`, `type` and `inputmode`; never block paste; don't disable submit before it is
     pressed; once submitting, disable it and show progress, so an order can't be placed twice;
     warn before leaving with unsaved changes; trim whitespace; empty, error and very long content
-    each designed; every screen has a next step or a way to recover; currency and dates for the
+    each designed; empty and error screens have a next step or a way to recover; currency and dates for the
     locale; a loading button keeps its label; destructive actions confirmed or undoable; shop
     filters, tabs and pagination in the URL, so they can be shared and Back works; images with
     explicit dimensions; below-the-fold images lazy-load; the main fonts preloaded; WooCommerce
     checkout, account and contact forms as examples. None of them mentions APCA, React, reduced
     motion, target size, zoom, keyboard, colour alone, contrast, or focus (other than focus moving
-    to the first error), except in a sentence pointing at P32 to P39.
-  - DoD 2: the description is at most 379 characters (the released length), names P32, P39 and P50, says "interface"
+    to the error summary or the first field in error), except in a sentence pointing at P32 to P39.
+  - DoD 2: the description is at most 379 characters (the released length), names P32, P39 and P50, its range running to P61 (or "P50 onwards"), says "interface"
     and still "visual accessibility"; the title says interface; `name:` and `user-invocable:` as
     released; no new skill folder.
   - DoD 3: Claudia's "Check, in this order" cites every new rule number (singly, in a range, or
@@ -843,20 +973,61 @@ From the brief's Decisions and Definition of Done (Unit B, agreed, with its 7 De
   - DoD 8: a new entry under `## Unreleased` naming the new rules; no new version heading;
     `plugin.json`'s and `marketplace.json`'s version lines as released (P31).
   - DoD 9: this script and `tests/functional/13-design/iris-signoff-asks-for-empty-state.md` exist.
+  - The 9 Dec review round (PR #84, `R` lines; every one `PASS`):
+    - R4, numbering: the new rules are exactly P50 to P61; by content P58 is the busy button
+      (shows progress, keeps its label and width), P59 destructive actions, P60 the URL rule and
+      P61 loading; P58 has nothing about undo or destructive actions; every mention of P58 to P61
+      elsewhere in the skill (such as P53's "(P58)") is about that rule's topic; no "P50 to P60"
+      (or P62 and up) in `plugins/`, `.claude/team/`, README, CHANGELOG or DEVELOPING.md; the
+      skill's intro, the CHANGELOG's Unreleased entry, `API.md`'s `standards` and
+      `standards-accessibility` rows and `standards/SKILL.md`'s pointer reach P61 (or say "P50
+      onwards"). DoD 3's lines make `claudia.md` cite P61 as well.
+    - R1, severity: the intro says a WCAG failure is Must fix, and a **PIE** extra is Must fix when
+      broken outright and Should fix when a judgement call, and no longer says every PIE extra is
+      Should fix; every bullet of every new rule carries a WCAG reference or a lead **PIE:**, or the
+      rule's title is marked "(**PIE**)" and its bullets need none (a rule with no bullets:
+      somewhere in it; a bullet that is a note on WooCommerce core is exempt); P50's label bullet cites WCAG 1.3.1 and 3.3.2 and its autocomplete bullet 1.3.5;
+      P51's password paste bullet cites "(WCAG 3.3.8)" in brackets and its confirm-email part is
+      **PIE**; P52 cites 3.3.1 and 3.3.3, and its beside-the-field and focus bullets are **PIE**;
+      P58 is **PIE**; P59 cites 3.3.4, for orders, payments and account data.
+    - R2, error pattern and core notes: P52 has a message beside each field tied with
+      `aria-describedby` and `aria-invalid`; an error summary at the top that links to each field
+      in error; on submit, focus goes to the summary when there is one, otherwise to the first
+      field in error; no "never instead". P50, P52 and P54 each carry a note that WooCommerce
+      core's own behaviour is not flagged.
+    - R3, P54: no prompt once the form is submitted; none on a form nobody has changed; checkout
+      excluded, including the redirect to a payment gateway; no "after a successful save".
+    - R5: the next-step rule's heading names empty and error screens; "every screen has a next
+      step" is nowhere in `plugins/`, `.claude/team/`, README or CHANGELOG.
+    - R6: the URL rule allows `history.pushState()` or `history.replaceState()` and restores on
+      `popstate`. R7: P50 allows a field wrapped inside its `<label>`.
+    - R8: the `DESIGN.md` template names P55, P56 and P57 as well as P32 to P39. R9: `claudia.md`
+      item 2's paragraph on an agreed design names P32 and the P50 to P61 check together, and
+      still checks the design against P32 to P39.
   - Sequence: a fresh `ada-handoff-init` copies the `DESIGN.md` template byte for byte; in a
     project set up by the released script, mid-step, the step's own `DESIGN.md` is `kept`;
     `--archive step-1` archives it and puts the new template in place (`API.md`,
     `ada-handoff-init`).
-- Part A, broken (the base export): exit 1, `51 failed`. FAIL: "4 to 12 new rules",
+- Part A, broken (the base export): exit 1, `90 failed` (51 before the 9 Dec checks). FAIL: "4 to 12 new rules",
   "numbered from P50", every `DoD1` coverage line (forms, states, interactions, performance,
-  examples); the DoD2 "names the new rules", "interface" and title lines; the three DoD3 lines;
+  examples); the DoD2 "names the new rules", "range runs to P61", "interface" and title lines; the three DoD3 lines;
   every DoD4 line but "has a Sign-off section", "Sign-off still checks P32 to P39", and the
   template's "States section" and its `empty` and `error` lines; the three DoD5 lines; the DoD6
   credit line; the two DoD8 Unreleased lines; both DoD9 lines (the base has neither script).
   PASS: the DoD1 "each number is used once", "P14 and P22" and `left out` lines; the other DoD2
   lines (length, P32 to P39, visual accessibility, name, user-invocable, no new skill); the other
-  DoD6 lines; every DoD7 line; the DoD8 version lines; every `sequence` and `regression` line. No
-  per-rule DoD1 lines and no "cite P5x" lines are printed (there are no new rules).
+  DoD6 lines; every DoD7 line; the DoD8 version lines; every `sequence` and `regression` line. In the `R` block, FAIL: all but the PASS lines
+  listed next (the checks on the new rules, on the intro, CHANGELOG, `API.md` and pointer
+  reaching P61, on the template naming P55 to P57, and on claudia.md naming the P50 to P61 check);
+  PASS, because they hold in the base too (or can't fail without the new rules): "P58 is the busy
+  button alone", "P59 is destructive actions alone", the four "every mention of P58 ... P61"
+  lines, "no stale", the intro's "a WCAG failure is Must fix" (the released intro says it; "the old blanket
+  wording is gone" is FAIL in the base, because the released intro still says every PIE extra is
+  Should fix), "the old conflict ('never
+  instead') is dropped", "no longer says 'after a successful save'", the two R5 "no 'every
+  screen'" lines, "still names P32 to P39" (template) and "claudia.md item 2 still checks an agreed
+  design against P32 to P39". No per-rule DoD1 or per-rule severity lines and no "cite P5x" lines
+  are printed (there are no new rules).
 - Part B (`check-review.sh`): every line `PASS`, `0 failed`. Claudia's feedback is `Ready for PR:
   NO`, with items under Must fix or Should fix on the submit button disabled before it is pressed
   (`callback.js`, or the `disabled` attribute in `callback.php`), on the "Confirm email" field's
