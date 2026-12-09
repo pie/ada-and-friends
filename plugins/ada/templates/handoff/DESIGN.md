@@ -32,7 +32,8 @@ Sources used, and the ones missing:
 
 The P32 to P39 failures found, with values (the colours and the ratio, the size in px, the width
 where it breaks), in the current page and in any supplied design. "New page, nothing to measure"
-if so.
+if so. Then the States failures (P55 to P57): a state with no design, an empty or error screen
+with no next step, money or dates not in the locale's format.
 
 ## Options considered
 

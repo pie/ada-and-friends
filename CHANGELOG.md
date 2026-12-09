@@ -69,16 +69,20 @@ Releasing in DEVELOPING.md).
   why stay. The review request template has a new section, "What I deliberately skipped", that
   Bob fills in and Claudia reads against the Definition of Done: a skipped item the Definition
   of Done needs is Must Fix. Claudia's checks gain a new item 15 for P42 to P45.
-- **New standards P50 to P60: forms, states, interactions and loading.** They sit beside P32 to
-  P39 in the accessibility standards, now "accessibility and interface". Forms: every field
-  labelled with the right type, paste never blocked, errors beside the field with focus on the
-  first, a form sent only once (submit isn't disabled before it is pressed), a warning before
-  unsaved changes are lost. States: empty, error and very long content each designed, every
-  screen with a next step, money and dates formatted for the locale. Interactions: a busy button
-  keeps its label, destructive actions are confirmed or can be undone, filters, tabs and
-  pagination live in the URL. Loading: images with dimensions, lazy loading below the fold,
-  preloaded fonts. Claudia checks every change to a form or a screen against them, and Iris's
-  design sign-off checks the States rules: a design with no empty state is sent back.
+- **New standards P50 to P61: forms, states, interactions and loading.** They sit beside P32 to
+  P39 in the accessibility standards, now "accessibility and interface". Each WCAG criterion is
+  named on the part it covers, and what goes further is marked PIE. Forms: every field labelled
+  with the right type, paste never blocked, errors beside the field with focus on the error
+  summary or the first field in error (the GOV.UK pattern), a form sent only once (submit isn't
+  disabled before it is pressed), a warning before unsaved changes are lost (not once the form
+  is submitted, and never at checkout). WooCommerce core's own forms aren't flagged under the
+  label, error and unsaved-changes rules. States: empty, error and very long content each
+  designed, empty and error screens with a next step or a way to recover, money and dates
+  formatted for the locale. Interactions: a busy button keeps its label, destructive actions are
+  confirmed or can be undone, filters, tabs and pagination live in the URL. Loading: images with
+  dimensions, lazy loading below the fold, preloaded fonts. Claudia checks every change to a
+  form or a screen against them, and Iris's design sign-off checks the States rules: a design
+  with no empty state is sent back.
 
 ## 0.16.0, 23 Nov 2026
 

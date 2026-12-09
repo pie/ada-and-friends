@@ -19,7 +19,7 @@ tells you when a rule does and doesn't apply.
 - **Severity:** "Must fix" for a rule broken outright; "Should fix" for a judgement call.
 
 P29, on tests, is in the `ada:standards-tests` skill. P32 to P39, on visual accessibility
-(WCAG 2.2 AA), and P50 to P60, on forms, interface states, interactions and loading, are in
+(WCAG 2.2 AA), and P50 to P61, on forms, interface states, interactions and loading, are in
 `ada:standards-accessibility`. Both skills are preloaded alongside this one.
 
 Names below such as "the project's main classes" are filled in by the project's `API.md` and

@@ -324,5 +324,5 @@ code and saying what was skipped), Cursor's thermo-nuclear review (restructuring
 on, file size, simplifying and deleting) and pstack's no-comments (constraint comments become
 checks). The wording is our own.
 
-The interface standards (P50 to P60: forms, states, interactions and loading) draw on Vercel's
+The interface standards (P50 to P61: forms, states, interactions and loading) draw on Vercel's
 Web Interface Guidelines (MIT). The wording is our own.
