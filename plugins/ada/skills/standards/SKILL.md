@@ -127,6 +127,18 @@ PR descriptions follow the same rule: what changed and what was verified, never 
 checked. A PR's squash commit message may leave what was verified to the PR description; whatever it
 does say must still be true.
 
+**P46. Turn a constraint comment into a check where that is cheap.** A comment that warns off a
+change to fragile code ("do not remove", "don't change this wording", "check before changing") is
+a request that nothing enforces. Where a test, a type or a lint rule can enforce it at little
+cost, add the check. Then delete the comment, or leave one line that points at the check.
+
+- Comments that explain why stay. P18 and P20 are unchanged: a guard, an ordering or a priority
+  still gets its reason written down.
+- Where no check is cheap, the constraint comment stays.
+
+Why: a check fails when someone breaks the constraint, and a comment is only read by the person
+who already knew to look.
+
 ## Structure
 
 **P21. One concern per PR**, so each can be reviewed and reverted separately.
@@ -187,6 +199,57 @@ sets the version, renames the heading, and tags the main commit.
 
 Why: several features land between releases, and the number a release gets depends on all of
 them together. A number chosen on a feature branch is a guess the next feature can make wrong.
+
+**P42. Write the least custom code that does the job.** Before writing code, look for the job
+already done, in this order:
+
+1. WordPress core or WooCommerce.
+2. The project's own code (`API.md`).
+3. A plugin the project already has installed.
+4. Only then, the least custom code that does it.
+
+- Never cut validation, error handling, security or accessibility to make code shorter. Those are
+  part of the job.
+- P25 still applies, and P6 is the same rule applied more widely: where the project has a wrapper
+  or owning-class method for the data, use it before the core or WooCommerce functions.
+- Say what you chose not to build, and why, in the review request. A reviewer can only agree to a
+  cut they can see.
+
+Why: every line of custom code is a line to test, read, secure and keep working through upgrades.
+Code that already exists has had that done for it.
+
+**P43. Restructure the flow rather than bolt a condition onto it.** A new condition added to an
+existing flow (another `if`, another flag, another special case) needs the question "should this
+flow be restructured instead?" asked and answered in the review request. A short answer is enough,
+including "no, because ...".
+
+Why: a flow gets hard to follow one condition at a time, and each author sees only their own
+small addition. The question is the only point where someone looks at the whole.
+
+**P44. A file that passes its warning size is flagged in review.** A file the PR touches that is
+over its level gets a warning from the reviewer, and the PR description names it as a Known Gap
+when it isn't split. The levels, in lines:
+
+- PHP, JavaScript, Python and shell: 500. TypeScript, JSX, Twig and HTML templates count as code
+  and have the same level.
+- CSS and SCSS: 800.
+- Agent, skill and template Markdown, which is read on every run: 300.
+- Exempt: generated and vendored files, lock files and test data.
+- No level: JSON, YAML and documentation Markdown (README, CHANGELOG, docs).
+
+A warning is not a block: it is "Should fix", never "Must fix". It asks whether the file should
+be split, not that this PR split it.
+
+Why: a long file is slow to read, easy to get lost in, and attracts further additions. The level is
+a prompt to look, set where a split is usually worth considering.
+
+**P45. Simplify and delete before adding.** When a change can be made by simplifying what is there,
+keeping its behaviour and leaving less code, do that rather than adding code beside it. Deleting
+code (dead branches, unused options, a helper nothing calls) is preferred to adding code. Keep a
+simplification in step with P21: it goes in its own commit or PR when it is more than the change
+needs.
+
+Why: less code has fewer places to be wrong, and a codebase that only grows gets harder to change.
 
 ## Data and boundaries
 

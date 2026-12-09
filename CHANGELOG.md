@@ -15,6 +15,73 @@ Releasing in DEVELOPING.md).
   `PROJECT.md` template has two new lines in Tests, `Feature step tests:` and `Release run
   tests:`. Tess follows a `Feature step tests:` line wider than the default (say, with the shared
   suites) on every step. Existing projects don't get the lines: without one, Tess keeps the default.
+- **Brief approval by area.** A project can list its areas of concern, each with its approvers,
+  in a table in `PROJECT.md`'s Brief approval section (`| Area | Slug | Approved by |`, one row
+  marked `(catch-all)`). `ada-brief areas` prints the areas in effect with their approvers, and the
+  Trusted logins, without `gh`. `ada-brief who <area>...` says whether a brief touching those areas
+  needs approval for you, and after `required` lists the areas you can't approve and who can. A
+  bad table stops `ada-brief` with a message saying what is wrong. `ada-brief who` with no areas
+  is unchanged.
+  `ada-brief` reads two new header lines in a brief, `Areas: <slug>,
+  ...` (the approval areas the brief touches) and `Author: @<login>`, and an amendment's
+  Re-approval `needed: <area>, ...`. When an amended brief needs approving again,
+  `ada-brief compare` adds a second line, `areas: <slug>, ...`, naming the areas it goes back to
+  (`catch-all` for a change to an approved section with no Amendments row). A brief without an
+  `Areas:` line gets exactly the output it got before.
+  A brief with an `Areas:` line is approved area by area: an approver of an area approves it by
+  adding the `approved:<slug>` label to the draft PR (a Trusted login's label counts too).
+  `ada-brief status` then prints one `area <slug>: …` line per area, and its first line is
+  `approved` only when every area is approved or needs no approval. An area needs none when it
+  has no approvers, or when the PR's opener approves it and the brief's `Author:` line names
+  them. A change to an approved section with no Amendments row sends the brief back to the
+  catch-all area's approvers.
+  `ada-brief submit` creates the `approved:<slug>` labels of the areas a brief touches, and the
+  draft PR lists each label with its approvers. When an amended brief is submitted, only the
+  labels of the areas it sends back are removed; the others stay. Submit then prints
+  `updated  <url> (approval reset: <slug>, ...)`, naming every area still to approve, and posts
+  one PR comment saying which labels were removed and why, or which areas now need approving.
+  To set up areas, run `/ada:onboard`, which asks who decides what and offers a starter set of
+  seven areas to edit; or add the table to the Brief approval section of
+  `.claude/team/PROJECT.md` (the plugin's template has it in a comment) and fill in Approved by.
+  A project with neither a table nor a `- **Areas:** defaults kept` line gets a one-time note
+  offering the starter set in `/ada:begin`: the answer is written into `PROJECT.md` (the table, or
+  the `defaults kept` line, which `/ada:onboard` also writes when the developer keeps one area),
+  and `ada-onboard check` prints `missing  areas table …` until it is.
+  `/ada:begin` always checks for the note before it drafts a brief.
+  Ada then writes the areas each brief touches on its
+  `Areas:` line and your login on `Author:`, and asks only those areas' approvers, naming them.
+  `ada-brief submit` commits the step's uncommitted `.claude/team/PROJECT.md` with the brief
+  (printing `with     .claude/team/PROJECT.md`), so the draft PR carries the areas the brief was
+  judged against.
+  You need no approval for the areas you approve, and Trusted approves every area. If you
+  approve an area, add its `approved:<slug>` label to the draft PR. An amendment comes back to
+  you only when it touches your area, and Iris's designs go to the design area's approvers.
+  Without a table, approval works as before, with `brief-approved`.
+  `ada-plan status` decides each unit's approval from the `Areas:` line of its draft brief
+  (`.claude/handoff/plan/<task>.md`), asking `ada-brief who <areas>` once for each distinct set of
+  areas. A unit with areas always has `ada-brief status` asked for its open PR, so a unit whose
+  areas need no approval from you shows `not-needed`. For a brief waiting or with changes
+  requested, the areas in that state follow it: `brief: waiting (design, content)`,
+  `brief: changes-requested (design)`, and `next: waiting for the brief to be approved (design,
+  content)`. A plan whose units have no `Areas:` prints as before.
+  The PR template's `Brief:` line records approval area by area (`approved by area: design by @x
+  on <date>, content not needed (@y approves it)`), and Ada fills it from the brief's `Approval:`
+  line. `/ada:begin` offers the new PR template: an untouched copy is refreshed, and an edited
+  copy shows the diff so you can take it, merge it by hand or keep yours.
+- **New standards P42 to P46: less custom code, and a reviewer who looks for more.** Bob builds
+  to them and Claudia reviews against them, on every project. P42: use WordPress core or WooCommerce,
+  then the project's own code, then an installed plugin, before writing custom code, and never cut
+  validation, error handling, security or accessibility to do it. P43: a condition added to an
+  existing flow needs the answer to "should this flow be restructured?" in the review request.
+  P44: a touched file over its warning level (500 lines of code, 800 of CSS, 300 of instruction
+  Markdown) is flagged, never blocked. P45: prefer simplifying and deleting to adding. P46: a
+  constraint comment on fragile code becomes a check where that is cheap; comments that explain
+  why stay. The review request template has a new section, "What I deliberately skipped", that
+  Bob fills in and Claudia reads against the Definition of Done: a skipped item the Definition
+  of Done needs is Must Fix. Claudia's checks gain a new item 15 for P42 to P45.
+
+## 0.16.0, 23 Nov 2026
+
 - **A feature step tests less; the release run covers the rest.** On a step, Tess always runs
   the project's whole unit-test suite, runs only the PressTest files for what the step changes
   (never the shared suites; the old "or everything if the step touches checkout" is gone), and
