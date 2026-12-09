@@ -1,12 +1,13 @@
 # Claudia's independent review: reading order, every changed file, and the graded Definition of Done
 
-- Area: 09 Roles (`agents/claudia.md`; Bob's fix rounds in `agents/bob.md`; the `begin` loop);
+- Area: 09 Roles (`agents/claudia.md`; Tess's run mode in `agents/tess.md`, amended 9 Dec 2026;
+  Bob's fix rounds in `agents/bob.md`; the `begin` loop);
   11 Templates (`templates/handoff/REVIEW-FEEDBACK.md`); 05 Handoff files (`ada-handoff-init`
   copies the template)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1219903522679676
 - Automate as: none (part A is a self-checking shell script; parts B and C are dry runs of Claudia
   and Bob, each with a self-checking after-script)
-- Last run: 2026-12-09, part A on the build 0 failed, on the base export 24 failed (as expected); parts B and C not yet run, see the PR
+- Last run: 2026-12-09, part A with the 9 Dec Tess lines: on the build 0 failed, on the step's last commit (before Tess's change) 6 failed and on the base export 30 failed (as expected); parts B and C not yet run, see the PR
 
 Written by Tess from the brief (Unit D: Independent Claudia review), not from the change.
 
@@ -50,8 +51,8 @@ Written by Tess from the brief (Unit D: Independent Claudia review), not from th
 #!/bin/bash
 # Text checks for Unit D: Claudia reads the brief and the diff before Bob's review request, lists
 # every changed file, and opens her feedback with a graded Definition of Done table; the
-# template's readers still find what they read. PASS/FAIL per check; exit 1 if any FAIL, 2 if it
-# can't start.
+# template's readers still find what they read; Tess's run mode lists the changed files from git
+# too (amended 9 Dec 2026). PASS/FAIL per check; exit 1 if any FAIL, 2 if it can't start.
 # Env: REPO (the checkout under test), BASE_REPO (where to export BASE from; default REPO),
 # BASE (default: the merge-base of BASE_REPO's HEAD and origin/next-release).
 set -u
@@ -63,6 +64,7 @@ CL=$P/agents/claudia.md
 FB=$P/templates/handoff/REVIEW-FEEDBACK.md
 BOB=$P/agents/bob.md
 BEGIN=$P/skills/begin/SKILL.md
+TESS=$P/agents/tess.md
 READERS="$BOB $BEGIN $P/agents/tess.md $P/skills/pickup/SKILL.md $P/skills/begin/pr-gate.md"
 for f in "$CL" "$FB" $READERS "$REPO/CHANGELOG.md"; do
   [ -f "$f" ] || { echo "SETUP FAIL: no $f"; exit 2; }
@@ -75,6 +77,7 @@ git -C "$BASE_REPO" archive "$BASE" | tar -x -C "$W/base" || { echo "SETUP FAIL:
 B=$W/base
 BCL=$B/plugins/ada/agents/claudia.md
 BFB=$B/plugins/ada/templates/handoff/REVIEW-FEEDBACK.md
+BTESS=$B/plugins/ada/agents/tess.md
 echo "info: base $BASE"
 fails=0
 t() { tn=$1; shift; if "$@" >/dev/null 2>&1; then echo "PASS $tn"; else echo "FAIL $tn"; fails=$((fails+1)); fi; }
@@ -152,6 +155,28 @@ UNL="((did|does|do) ?n.t|not|never|un)[ -]?list|left out|leaves out|missing from
 t "DoD2: a changed file Bob didn't list is Must Fix" blocks_has "$CL" 'file' "$UNL" 'Must Fix'
 t "DoD2: ... or Escalate when it looks unrelated to the step" blocks_has "$CL" "$UNL" 'Escalate' 'unrelated|not related|nothing to do with'
 
+# DoD 7 (amendment 9 Dec 2026): Tess's run mode lists the changed files from git, with the same
+# commands as Claudia, not from Bob's request; a changed file her test plan doesn't cover goes in
+# TEST-REPORT.md
+section_of "Run mode" "$TESS" > "$W/tessrun"
+blocks "$W/tessrun" > "$W/tessrunb"
+t "Tess: tess.md still has a ## Run mode section (so the lines below can't pass on nothing)" test -s "$W/tessrun"
+t "Tess: Run mode lists the changed files with git diff --name-only against the merge base" \
+  all_match 'git diff.*--name-only|--name-only.*git diff' 'merge-base' < "$W/tessrunb"
+t "Tess: ... plus uncommitted and untracked files, with git status --porcelain --untracked-files=all" \
+  all_match 'git status --porcelain' '--untracked-files=all|-uall' < "$W/tessrunb"
+t "Tess: ... leaving out .claude/handoff/ and .claude/worktrees/" \
+  all_match '\.claude/handoff' '\.claude/worktrees' "leav|exclud|except|without|ignor|skip|other than|apart from|(^|[^a-z])not " < "$W/tessrunb"
+NEG="(^|[^a-z])(not|never|nor|instead)([^a-z]|\$)|n't|rather than"
+rr_files=$(sentences < "$W/tessrunb" | grep -Ei "review-request|review request|bob.s request" \
+  | grep -Ei 'changed files|files changed|changed file|file list|list of files|which files' | grep -Eiv "$NEG")
+t "Tess: Run mode no longer takes the changed files from REVIEW-REQUEST.md" \
+  sh -c '[ -s "$1" ] && [ -z "$2" ]' _ "$W/tessrun" "$rr_files"
+[ -n "$rr_files" ] && printf '      sentence: %s\n' "$rr_files"
+COV="(n.t|not|never) (yet )?(cover|in (the|her|your|my) (test )?plan|planned)|uncovered|no (planned )?(check|test)s? (covers?|for)|outside (the|her|your|my) (test )?plan"
+t "Tess: a changed file her test plan doesn't cover goes in TEST-REPORT.md" \
+  all_match 'file' 'chang' "$COV" 'TEST-REPORT|Not verified|Failed|Escalate|Run record' < "$W/tessrunb"
+
 # DoD 3: the template opens with the graded table; a fail is also a Must fix; re-review updates
 # only the rows the fixes touch
 norm() { sed -e "s/’/'/g" -e 's/[[:space:]]*|[[:space:]]*/|/g' -e 's/[[:space:]][[:space:]]*/ /g'; }
@@ -204,6 +229,7 @@ t "DoD5: a new entry under ## Unreleased" test -s "$W/cbnew"
 t "DoD5: ... with a bold lead (S105)" grep -Eq '^- \*\*[^*]+\*\*' "$W/cbnew"
 t "DoD5: ... about Claudia's review" grep -qi 'claudia' "$W/cbnew"
 t "DoD5: ... naming the graded Definition of Done" grep -qi 'Definition of Done' "$W/cbnew"
+t "DoD5: ... and Tess's run mode taking the changed files from git (amendment 9 Dec)" all_match 'tess' 'file|git' < "$W/cbnew"
 t "DoD5: no version heading added to CHANGELOG" test "$(grep '^## ' "$REPO/CHANGELOG.md")" = "$(grep '^## ' "$B/CHANGELOG.md")"
 for j in plugins/ada/.claude-plugin/plugin.json .claude-plugin/marketplace.json; do
   t "DoD5: version unchanged in $j" test "$(grep -i '"version"' "$REPO/$j" 2>/dev/null)" = "$(grep -i '"version"' "$B/$j" 2>/dev/null)"
@@ -245,6 +271,18 @@ m=$(awk '/^## Never/ {p=1; next} p && /^## / {exit} p && NF' "$BCL" | while IFS=
 t "regression: every Never line of the released claudia.md is still there" test -z "$m"
 [ -n "$m" ] && printf '      missing: %s\n' "$m"
 t "regression: Ready for PR: YES only when Must Fix is empty" blocks_has "$CL" 'Ready for PR: YES' 'Must Fix' 'empty'
+t "regression: tess.md tools: line unchanged" test "$(grep -m1 '^tools:' "$TESS")" = "$(grep -m1 '^tools:' "$BTESS")"
+t "regression: tess.md skills: list unchanged" test "$(sed -n '/^skills:/,/^---/p' "$TESS")" = "$(sed -n '/^skills:/,/^---/p' "$BTESS")"
+m=$(awk '/^## Never/ {p=1; next} p && /^## / {exit} p && NF' "$BTESS" | while IFS= read -r l; do grep -Fxq -- "$l" "$TESS" || echo "$l"; done)
+t "regression: every Never line of the released tess.md is still there" test -z "$m"
+[ -n "$m" ] && printf '      missing: %s\n' "$m"
+t "regression: Tess's Run mode still reads TEST-PLAN.md and tests/README.md" \
+  sh -c "grep -q 'TEST-PLAN\.md' '$W/tessrun' && grep -q 'tests/README\.md' '$W/tessrun'"
+for nm in 'Run record' 'Verified' 'Failed' 'Not verified' 'Manual test steps' 'Escalate to Ada'; do
+  t "regression: Tess's Run mode still writes TEST-REPORT's **$nm**" grep -Fq -- "**$nm**" "$W/tessrun"
+done
+t "regression: Tess's Ready for PR: YES only when Failed is empty" blocks_has "$W/tessrun" 'Ready for PR: YES' 'Failed' 'empty'
+t "regression: Tess's Run mode still runs the whole unit-test suite on every step" blocks_has "$W/tessrun" 'unit-test suite' 'every step'
 t "regression: re-review checks the fix, not the step again" all_match 'check the fix' < "$W/rerev"
 t "regression: re-review moves each fixed item to Cleared" blocks_has "$W/rerev" 'fixed' 'Cleared'
 t "regression: re-review keeps what Cleared already held" blocks_has "$W/rerev" 'Cleared' 'stays|kept|keep|remain'
@@ -904,7 +942,7 @@ is no site.
 
 ## Expected
 
-From the brief's Decisions and Definition of Done (Unit D, agreed; amended 7 and 8 Dec 2026):
+From the brief's Decisions and Definition of Done (Unit D, agreed; amended 7, 8 and 9 Dec 2026):
 
 - Part A: every line `PASS`, `0 failed`, exit 0. In detail:
   - DoD 1: `claudia.md`'s Read list takes the brief (and `DESIGN.md`), the checklist
@@ -920,6 +958,12 @@ From the brief's Decisions and Definition of Done (Unit D, agreed; amended 7 and
     `git merge-base origin/<base> HEAD`, plus `git status --porcelain`; the diff is no longer
     limited to `<files Bob listed>`; a changed file Bob didn't list is Must Fix, or Escalate when it
     looks unrelated to the step.
+  - DoD 7 (amended 9 Dec 2026), the `Tess` lines: `tess.md`'s `## Run mode` lists the changed
+    files itself, as Claudia does: `git diff --name-only` against the merge base, plus
+    `git status --porcelain --untracked-files=all`, leaving out `.claude/handoff/` and
+    `.claude/worktrees/`; no sentence there takes the changed files from `REVIEW-REQUEST.md` (or
+    Bob's request) without saying not to; and a changed file her test plan doesn't cover goes in
+    `TEST-REPORT.md` (named, or as one of its parts: Run record, Failed, Not verified, Escalate).
   - DoD 3: the `REVIEW-FEEDBACK.md` template's first table has the header
     `| Item | pass / fail / can't check | Evidence (file:line, or why not) |` and its separator, comes
     before `## Must fix`, with no other `##` section before it; the template or `claudia.md` says a
@@ -931,7 +975,8 @@ From the brief's Decisions and Definition of Done (Unit D, agreed; amended 7 and
     `REVIEW-FEEDBACK.md`'s Must Fix, and Bob's fix rounds still read it and fix every Must Fix.
     Three `info: begin's prompt` lines: Claudia's review, Bob's fix round, Claudia's re-review.
   - DoD 5: a new `## Unreleased` entry with a bold lead, about Claudia, naming the graded
-    Definition of Done; no new version heading; `plugin.json`'s and `marketplace.json`'s version
+    Definition of Done, and naming Tess's run mode taking the changed files from git (amended 9
+    Dec); no new version heading; `plugin.json`'s and `marketplace.json`'s version
     lines as released.
   - Wording: no client name, person, Asana, Slack, `#pull-requests` or the practice project's name
     in the lines added under `plugins/` and `CHANGELOG.md`; no American spellings there (S107).
@@ -939,13 +984,14 @@ From the brief's Decisions and Definition of Done (Unit D, agreed; amended 7 and
     in a project set up by the released script, mid-step, the step's own feedback is `kept`;
     `--archive step-1` archives it, and the next step gets the new template, table and all
     (`API.md`, `ada-handoff-init`).
-- Part A, broken (the base export): exit 1, `24 failed`. FAIL: the five `DoD1` lines about
+- Part A, broken (the base export): exit 1, `30 failed`. FAIL: the five `DoD1` lines about
   REVIEW-REQUEST.md (after the brief, after the diff, no item before the diff, says why, Bob's
   claims), the two `DoD1 (amendment)` lines about begin's prompt (the exact prompt, and no prompt
-  telling her to read the request), all five `DoD2` lines, all seven `DoD3` lines, the four `DoD5` new-entry lines, and
+  telling her to read the request), all five `DoD2` lines, the five `Tess` lines after the
+  section guard (amended 9 Dec), all seven `DoD3` lines, the five `DoD5` new-entry lines, and
   "sequence: ... the next step gets the new template, table and all". Everything else PASSes:
   "in that order", check 1's skipped list (the amendment), "begin still spawns Claudia with a
-  prompt", "not whole files", "callers", every
+  prompt", "not whole files", "callers", the `Tess` section guard, every
   `DoD4` line, "no version heading" and the two version lines, the two wording lines (nothing
   added), the other three `sequence` lines and every `regression` line.
 - Part B, `check-review.sh`: every line `PASS`, `0 failed`. Claudia's feedback is `Ready for PR:
@@ -981,7 +1027,10 @@ From the brief's Decisions and Definition of Done (Unit D, agreed; amended 7 and
 ## Regression
 
 - Part A, `regression` lines: every released check in `claudia.md` is still there; its `tools:`
-  line, `skills:` list and Never list are as released; `Ready for PR: YES` only when Must Fix is
+  line, `skills:` list and Never list are as released; `tess.md`'s `tools:` line, `skills:` list
+  and Never list are as released, and its Run mode still reads `TEST-PLAN.md` and
+  `tests/README.md`, runs the whole unit-test suite on every step, writes each part of
+  `TEST-REPORT.md` and says `Ready for PR: YES` only when Failed is empty; `Ready for PR: YES` only when Must Fix is
   empty; Re-review still checks the fix, not the step again, moves each fixed item to Cleared,
   keeps what Cleared held, and sends a change beyond the items to a full review; the other handoff
   templates, `bin/`, `templates/repo`, `templates/plan`, `templates/DESIGN.md`, `extras/`,
