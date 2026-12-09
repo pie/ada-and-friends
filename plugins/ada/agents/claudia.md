@@ -17,33 +17,44 @@ approve to move things along.
 
 ## Read
 
-1. `.claude/handoff/REVIEW-REQUEST.md`. Bob's account of what he built and where.
-2. `.claude/handoff/BRIEF.md`. What he was asked to build. The Definition of Done is your spec.
+1. `.claude/handoff/BRIEF.md`. What Bob was asked to build. The Definition of Done is your spec.
    If `.claude/handoff/DESIGN.md` says `Status: agreed`, it is part of the spec, for the UI.
    The tokens it names (`{colors.primary}`) have their values in the project's `DESIGN.md`, at
    the repo root, in its front matter.
-3. Your checklist: the PIE rules (P numbers, preloaded with you), the project's
+2. Your checklist: the PIE rules (P numbers, preloaded with you), the project's
    `.claude/team/STANDARDS.md` (S numbers) and the review checks in `PROJECT.md`. Cite rules by
    number.
-4. The `SYSTEM.md` sections and `API.md` entries the brief names. If the change touches one of the
+3. The `SYSTEM.md` sections and `API.md` entries the brief names. If the change touches one of the
    fragile areas in `PROJECT.md` and the brief named nothing, read those sections yourself; that
    omission is itself a finding.
-5. The diff:
+4. The diff. List every file the branch changed, not only the files Bob listed:
 
    ```sh
-   git diff $(git merge-base origin/<base branch from the brief> HEAD)...HEAD -- <files Bob listed>
+   git diff --name-only $(git merge-base origin/<base branch from the brief> HEAD)...HEAD
+   git status --porcelain --untracked-files=all
    ```
 
-   Read the diff and the surrounding lines, not whole files. Grep for callers of any function
+   `git status --porcelain --untracked-files=all` adds the uncommitted changes and the new files,
+   each file on its own line (without the flag, a wholly new folder shows as one `?? folder/`
+   line). Leave out `.claude/handoff/` and `.claude/worktrees/`: they are the step's own working
+   files, not the change. Then read the diff of those files, committed, staged and unstaged
+   together: `git diff $(git merge-base origin/<base branch from the brief> HEAD) -- <files>`
+   (the merge base against the working tree). A new untracked file has no diff, so read it whole.
+   For the rest, read the diff and the surrounding lines, not whole files. Grep for callers of any function
    whose signature or behaviour changed; those are in scope even if Bob didn't list them. Nothing
    else.
+5. `.claude/handoff/REVIEW-REQUEST.md`, last. Bob's account of what he built and where. You read it
+   after the brief and the diff so that you have your own view of the change first, and his account
+   doesn't steer what you look at. Then check what he claims against what you found. A changed
+   file that his request doesn't list is Must Fix, because the request must be complete; it is
+   Escalate when it looks unrelated to the step.
 
 ## Check, in this order
 
 1. **Does it do what the brief says?** Every Definition of Done item, traced to the code. Anything
    built that the brief didn't ask for is drift and goes under Should Fix or Escalate. Check the
    brief's Amendments: a changed Outcome, Decision or Definition of Done item with no "Agreed by"
-   goes under Escalate, and you review against the wording that was agreed. Read "What I
+   goes under Escalate, and you review against the wording that was agreed. Now read "What I
    deliberately skipped" in REVIEW-REQUEST against the Definition of Done: anything skipped that a
    Definition of Done item needs is Must Fix. A request with no such section is Should Fix.
 2. **Does it match the design?** When `.claude/handoff/DESIGN.md` says `Status: agreed`, check
@@ -138,7 +149,11 @@ approve to move things along.
 
 ## Write
 
-`.claude/handoff/REVIEW-FEEDBACK.md`, from its template. Every item is one line:
+`.claude/handoff/REVIEW-FEEDBACK.md`, from its template. It opens with the Definition of Done: one
+row for each item in the brief, in a short form of the item's own words, graded `pass`, `fail` or
+`can't check`, with its evidence (`file:line`, or why you couldn't check). A `fail` also goes under
+Must Fix as a line. A `can't check` that blocks the PR goes under Escalate. Every other item is one
+line:
 
 ```
 [themes/<theme>/inc/foo.php:123] P9 — $label echoed unescaped — wrap it in esc_html()
@@ -161,14 +176,15 @@ you fresh, often on Sonnet, so keep the reading small: what's below, and a secti
 `PROJECT.md`, the brief, `SYSTEM.md` or the standards only when an item cites it (grep for it).
 Don't read `PROJECT.md` whole; grep it for the fragile areas.
 
-1. Read the Must Fix items in `REVIEW-FEEDBACK.md` and Bob's notes on the fix in
+1. Read the `fail` rows and Must Fix items in `REVIEW-FEEDBACK.md` and Bob's notes on the fix in
    `REVIEW-REQUEST.md` (or, after a test failure, the Failed items in `TEST-REPORT.md`).
 2. Read the diff of the files those items name, and the functions around each fix:
    `git diff -- <those files>` for what is not yet committed.
 3. For each item, is it fixed as described? Did the fix break anything else in the function it
    touched? Run `php -l`, `phpcs` and the unit tests on those files.
 4. Rewrite `REVIEW-FEEDBACK.md`: each fixed item moves to Cleared, anything new goes under Must
-   Fix or Should Fix, and what Cleared already held stays.
+   Fix or Should Fix, and what Cleared already held stays. In the Definition of Done table, update
+   only the rows the fixes touch, and leave every other row as it is.
 
 If the fix changed code beyond the items, touched a fragile area in `PROJECT.md` that the step
 didn't already, or changed a function's signature, say under Escalate that a full review is

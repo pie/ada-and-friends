@@ -5,6 +5,13 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
+- **Claudia reviews the whole branch, and forms her own view first.** She now reads the brief, the
+  checklist and the diff before Bob's `REVIEW-REQUEST.md`, then checks his account against what she
+  found. She lists every file the branch changed (`git diff --name-only` against the merge base,
+  plus uncommitted work), so a changed file Bob left out of his request is Must Fix. Her
+  `REVIEW-FEEDBACK.md` opens with a Definition of Done table, one graded row for each item in the
+  brief, and a `fail` also appears under Must fix. In a re-review she updates only the rows the
+  fixes touch. Ada's spawn prompt no longer sends her to `REVIEW-REQUEST.md` first.
 - **New standards P42 to P46: less custom code, and a reviewer who looks for more.** Bob builds
   to them and Claudia reviews against them, on every project. P42: use WordPress core or WooCommerce,
   then the project's own code, then an installed plugin, before writing custom code, and never cut

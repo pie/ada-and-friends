@@ -5,6 +5,15 @@ Ready for PR: NO
 Written by Claudia, read by Bob and Ada. One line per item:
 `[path:line] S# — what is wrong — how to fix it`
 
+## Definition of done
+
+One row for each item in the brief, graded from the diff and the brief before Bob's account. A
+`fail` also appears under Must fix.
+
+| Item | pass / fail / can't check | Evidence (file:line, or why not) |
+|---|---|---|
+| | | |
+
 ## Must fix
 
 Blocks the PR. Broken rule, security, data written wrongly, spec not met.

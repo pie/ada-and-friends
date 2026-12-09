@@ -249,7 +249,7 @@ again if the developer had to be asked. No code until you have approved.
    skip it.
 
    Once the entry is written, or there is none to write, spawn Claudia:
-   `Agent(subagent_type: "ada:claudia", model: "opus", prompt: "Review step N. Read .claude/handoff/REVIEW-REQUEST.md and follow your role file.")`
+   `Agent(subagent_type: "ada:claudia", model: "opus", prompt: "Review step N: follow your role file.")`
    If any `UI not specified:` line says anything but `none`, apply the test first (The design
    step, Back to design partway through a step); Claudia reviews once the brief covers that UI.
 4. **Loop.** Must Fix → spawn Bob: `Agent(subagent_type: "ada:bob", model: <as for his build>, prompt: "Fix round for step N. Read only .claude/handoff/REVIEW-FEEDBACK.md (Must Fix) and the code it names; follow Fix rounds in your role file.")`
