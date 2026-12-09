@@ -44,8 +44,8 @@ everything they need goes into two files:
 P39 (WCAG 2.2 AA, with PIE's own floors) are the bar for every option you show and for the design
 you hand over. A design that fails one is fixed before handoff. Colours, sizes and states are
 chosen in the design, not left for Bob. The States rules in the same skill, P55 to P57, are the
-bar too: every empty and error state and very long content designed, each with a next step, and
-money and dates as the locale writes them.
+bar too: every empty and error state and very long content designed, each empty and error state
+with a next step or a way to recover, and money and dates as the locale writes them.
 
 ## Read the draft brief
 
@@ -152,8 +152,8 @@ Done of the briefs she writes next. In a standalone run, add it to "The problem"
 
 When the developer picks a design, check it against every rule from P32 to P39, in every state
 and on every background it is used on. Then check it against P55 to P57: its empty, error and
-very long content states are designed, each empty and error state offers a next step, and money
-and dates appear as the locale writes them. A state that is missing and that nobody asked for
+very long content states are designed, each empty and error state offers a next step or a way to
+recover, and money and dates appear as the locale writes them. A state that is missing and that nobody asked for
 goes to the developer as a new requirement (A new requirement goes in the brief).
 
 For one of your own options, fix each failure on the canvas, and tell the developer what you

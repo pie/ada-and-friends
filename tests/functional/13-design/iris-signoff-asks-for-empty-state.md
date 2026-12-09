@@ -176,7 +176,7 @@ else
 fi
 t "DESIGN.md: Status: agreed" grep -qE '^Status: *agreed' "$D"
 awk '/^### States/ {p=1; next} p && /^#/ {exit} p' "$D" > "$said.states"
-t "DESIGN.md States: an empty state (no saved addresses)" sh -c "grep -qi 'empty' '$said.states' && grep -qiE 'no (saved )?address|haven.t saved|none saved|nothing saved' '$D'"
+t "DESIGN.md States: an empty state (no saved addresses)" sh -c "grep -qi 'empty' '$said.states' && grep -qiE 'no (saved )?address|haven.t saved|none saved|nothing saved' '$said.states'"
 t "DESIGN.md States: the empty state's next step (add an address)" grep -qiE 'add (an |a new |your first )?address' "$said.states"
 t "DESIGN.md States: an error state" grep -qi 'error' "$said.states"
 t "DESIGN.md States: long content (a long address)" grep -qiE 'long' "$said.states"
