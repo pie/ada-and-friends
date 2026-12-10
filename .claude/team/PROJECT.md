@@ -65,6 +65,8 @@ Project-specific checks on top of the P rules, each pointing at its S rule: see 
 - **PressTest image:** none
 - **PressTest shared suites:** none
 - **Clock-sensitive behaviour:** no
+- **Feature step tests:** unit tests in full; PressTest files for what the step changes; no shared suites; clock checks only when the step changes date logic
+- **Release run tests:** everything: unit tests, every PressTest file, the shared suites, every clock position in TEST-AREAS.md (/ada:release-test)
 
 ## Production access (for `/ada:bughunt`)
 
