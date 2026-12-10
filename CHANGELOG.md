@@ -5,6 +5,10 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.17.0, 10 Dec 2026
+
 - **New `/ada:release-test`: the release run before the release PR.** Ada makes a throwaway
   worktree from the release branch, and Tess, in a new release mode, runs every test the project
   has there: the whole unit suite, every PressTest file with the shared suites, and every clock
