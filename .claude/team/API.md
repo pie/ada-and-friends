@@ -209,9 +209,9 @@ non-zero changing nothing if Unreleased is empty. Run by `release.yml` only.
 | `design` | `/ada:design` | Usually loaded by Ada from `begin` (or `planning`) when the design test passes. Iris designs on a Design artifact (Artifact `quickstart`, intent `design`) in the main session; writes `.claude/handoff/DESIGN.md`, or in a plan only `plan/DESIGN-<task id>.md`, and creates or updates the project's root `DESIGN.md` (linted with the version pinned in the skill) |
 | `onboard` | `/ada:onboard` | Set a repo up; drafts the knowledge files |
 | `planning` | loaded by Ada | Work too big for one PR |
-| `standards` | preloaded (Bob, Claudia) | P rules except P29 and P32-P39 |
+| `standards` | preloaded (Bob, Claudia) | P rules except P29, P32-P39 and P50-P61 |
 | `standards-tests` | preloaded (all three) | P29 |
-| `standards-accessibility` | preloaded (Bob, Claudia); Iris loads it first | P32-P39, WCAG 2.2 AA visual rules |
+| `standards-accessibility` | preloaded (Bob, Claudia); Iris loads it first | P32-P39, WCAG 2.2 AA visual rules; P50-P61, forms, states, interactions and loading |
 | `efficiency` | preloaded; Ada loads it | Context and token discipline |
 
 ## Agents (`agents/`)

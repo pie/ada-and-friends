@@ -32,7 +32,8 @@ Sources used, and the ones missing:
 
 The P32 to P39 failures found, with values (the colours and the ratio, the size in px, the width
 where it breaks), in the current page and in any supplied design. "New page, nothing to measure"
-if so.
+if so. Then the States failures (P55 to P57): a state with no design, an empty or error screen
+with no next step, money or dates not in the locale's format.
 
 ## Options considered
 
@@ -70,8 +71,10 @@ Each spacing token used (`{spacing.md}`), and where. A token this design adds is
 ### States
 
 Every state each control and section has: default, hover, focus, active, visited, error,
-selected, empty, loading, confirmation. A state left out here is not designed. Name the
-component tokens (`{components.button-primary-hover}`) where the project's `DESIGN.md` has them.
+selected, empty, loading, confirmation, very long content. A state left out here is not
+designed. Each empty and error state names its next step or its way to recover (P56), and money
+and dates are shown as the locale writes them (P57). Name the component tokens (`{components.button-primary-hover}`)
+where the project's `DESIGN.md` has them.
 
 ### Copy
 
