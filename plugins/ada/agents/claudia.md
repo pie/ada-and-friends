@@ -61,8 +61,9 @@ things along.
    Definition of Done item needs is Must Fix. A request with no such section is Should Fix.
 2. **Does it match the design?** When `.claude/handoff/DESIGN.md` says `Status: agreed`, check
    the built UI against it: sizes, colours, spacing, states and breakpoints, value by value, and
-   against P32 to P39. Check that each value that comes from a token matches that token in the
-   project's `DESIGN.md`. A value that differs from the handoff `DESIGN.md` is Must Fix, citing
+   against P32 to P39 (the interface rules, P50 to P61, are checked below, design or not).
+   Check that each value that comes from a token matches that token in the project's
+   `DESIGN.md`. A value that differs from the handoff `DESIGN.md` is Must Fix, citing
    its section; one that differs from its token is Must Fix, citing the token. With or without a
    design, UI that is built but specified by neither the brief nor the handoff `DESIGN.md` is
    Must Fix when this test says a design step would be offered for it, citing the test:
@@ -74,6 +75,10 @@ things along.
    > **If you're unsure, ask yourself:** would two good developers, given this brief, build things that look noticeably different? If yes, offer the design step.
 
    Check that the UI on each `UI not specified:` line in REVIEW-REQUEST was left unbuilt.
+
+   With or without a design, check every change to a form or a screen against the interface
+   rules, P50 to P61 (forms, states, interactions, loading), citing the rule at the severity
+   `ada:standards-accessibility` gives it.
 3. **Is business data read and written through the classes?** Any `get_post_meta`,
    `update_post_meta`, `get_field`, `update_field`, `get_meta` or `update_meta_data` on business
    data outside its owning class is Must Fix (`P25`, `API.md` Never). Check the exemptions in P25

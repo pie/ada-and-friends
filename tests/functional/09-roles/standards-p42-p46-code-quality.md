@@ -10,6 +10,12 @@
 
 Written by Tess from the brief (Unit A: Code-quality P rules), not from the change.
 
+Run against its own base only: part A's regression lines compare the tree with the base it was
+written for. Run it on Unit A's own commit (`30ee53c`) with `BASE=43d13cb` (0.16.0, before Unit A).
+Later steps that change the same files (the standards skill, the design skill,
+`standards-accessibility`, the `DESIGN.md` template) fail those regression lines by design, so a
+red line there on a later step is not a Unit A regression.
+
 ## Precondition
 
 - Part A: this checkout (`REPO`), with the change in its working tree; `origin/next-release`
@@ -95,8 +101,11 @@ headings() { grep -E '^#{1,3} ' "$1" | sed 's/[[:space:]]*$//'; }
 
 # The rule numbers: released, now, and new
 nums() { grep -rhoE '^\*\*P[0-9]+\.' "$1" | tr -dc '0-9\n' | sort; }
-nums "$B/plugins/ada/skills" > "$W/base-nums"
-nums "$P/skills" > "$W/nums"
+# Scoped to skills/standards/SKILL.md, where this unit's rules live: a later unit may add rules
+# (P50 and up) to another skill, such as standards-accessibility, without failing this script.
+nums "$BS" > "$W/base-nums"
+nums "$S" > "$W/nums"
+nums "$P/skills" > "$W/allnums"
 new=$(comm -13 "$W/base-nums" "$W/nums" | sort -n | tr '\n' ' ')
 gone=$(comm -23 "$W/base-nums" "$W/nums" | tr '\n' ' ')
 count=$(echo $new | wc -w | tr -d ' ')
@@ -119,8 +128,8 @@ t "DoD1: new rules are numbered inside P42 to P49" in_block
 t "DoD1: 4 or 5 new rules (P42 to P46, or one pair merged) [$count]" test "$count" -ge 4 -a "$count" -le 5
 for n in 42 44 46; do t "DoD1: P$n is a new rule" has_num $n; done
 t "DoD1: each new number is used once" test -z "$(printf '%s\n' $new | sort | uniq -d)"
-t "DoD1: no rule numbered P50 or above (Unit B starts at P50)" awk '$1 >= 50 {f=1} END {exit f}' "$W/nums"
-t "DoD1: P14 and P22 stay unused" sh -c "! grep -qxE '14|22' '$W/nums'"
+t "DoD1: no rule numbered P50 or above in skills/standards/SKILL.md (Unit B starts at P50, elsewhere)" awk '$1 >= 50 {f=1} END {exit f}' "$W/nums"
+t "DoD1: P14 and P22 stay unused (every skill)" sh -c "! grep -qxE '14|22' '$W/allnums'"
 for n in $new; do
   t "DoD1: P$n has a bold lead sentence ending in a full stop" grep -qE "^\*\*P$n\. [^*]+\.\*\*" "$W/r/$n"
   t "DoD1: P$n gives its why" grep -qiE 'Why:|because|so that' "$W/r/$n"
@@ -743,7 +752,7 @@ From the brief's Decisions and Definition of Done (Unit A, agreed):
 
 - Part A: every line `PASS`, `0 failed`, exit 0. In detail:
   - DoD 1: four or five new rules, all numbered inside P42 to P49, with P42, P44 and P46 among
-    them; nothing at P50 or above; P14 and P22 unused. Each has a bold lead sentence ending in a
+    them; nothing at P50 or above in skills/standards/SKILL.md; P14 and P22 unused. Each has a bold lead sentence ending in a
     full stop, then its why, and sits in Structure or Readability. Between them they say: before
     writing code, WordPress core or WooCommerce, then the project's code, then a plugin already
     installed, and only then the least custom code, in that order, never cutting validation, error
@@ -775,7 +784,7 @@ From the brief's Decisions and Definition of Done (Unit A, agreed):
   - DoD 9: a new entry under `## Unreleased` naming the new rules; no new version heading;
     `plugin.json`'s and `marketplace.json`'s version lines as released.
 - Part A, broken (the base export): exit 1, `43 failed`. Every `DoD1` to `DoD9` line FAILs except
-  "each new number is used once", "no rule numbered P50 or above", "P14 and P22 stay unused",
+  "each new number is used once", "no rule numbered P50 or above in skills/standards/SKILL.md", "P14 and P22 stay unused",
   "P18's/P20's text is unchanged", "no sentence in claudia.md's checks makes P44 a Must Fix",
   "DoD6: ... the template, byte for byte" (the base copies its own template), "grep ... plugins/
   finds nothing", "the README names them only in its Licence section", "the CHANGELOG's
