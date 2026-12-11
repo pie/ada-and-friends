@@ -122,9 +122,11 @@ emails disabled. Say what a check should verify.>
   out, so a branch switched there changes the site for everyone using it. To test a worktree,
   repoint the link at it (`ln -sfn <worktree>/<code dir> <site>/wp-content/themes/<theme>`) and
   point it back afterwards.
-- **Running WP-CLI on the local site:** <how: e.g. Local's "Open site shell", or the command line
-  with Local's PHP and MySQL socket>. Each developer's own paths go in `.claude/team/local.env`
-  (git-ignored), never in this file.
+- **Running WP-CLI on the local site:** plain `wp`, after `ada-onboard local-wp` has been run once
+  on this computer, with the site running in Local. It works in the site's WordPress root, and in
+  this repo when the repo sits inside that root. Other hosts: <the project's own recipe, e.g. on a
+  Mac or Windows, Local's "Open site shell">. Each developer's own paths go in
+  `.claude/team/local.env` (git-ignored), never in this file.
 - **The local site's URL:** `LOCAL_URL` in `.claude/team/local.env`, set by each developer. It is
   the only host Tess opens in Chrome, and the only site `presstest run` tests. The developer logs in to its admin before Tess checks
   anything in the browser. Tess sees a customer's view through the User Switching plugin's

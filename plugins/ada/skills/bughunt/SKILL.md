@@ -24,7 +24,7 @@ you keep its conclusion and the evidence.
 | Where | How | Allowed |
 |---|---|---|
 | **Production** | `prod-wp`, or a Chrome tab on the live admin | **Read only.** Look, query, read logs and notes. Nothing that saves, sends, runs or changes. |
-| **Local site** | The developer's WP-CLI (Local → Open site shell) and browser | Anything: replicate, move the clock with `ada-clock`, try a fix. |
+| **Local site** | Plain `wp`, once `ada-onboard local-wp` has set it up (4), run in the site's WordPress root or a repo inside it (on a Mac or Windows, Local → Open site shell), and the developer's browser | Anything: replicate, move the clock with `ada-clock`, try a fix. |
 | **Repo** | git, Grep, Read | Read history and code. Experimental changes on a local `bughunt/<slug>` branch, never pushed. For a product, the uncommitted knowledge-base entry and `INDEX.md` in the main checkout (7). |
 
 **Production rules, without exception:**
@@ -101,6 +101,13 @@ disprove it. If two fit, keep both until something separates them.
 
 On the local site, recreate the record's starting state and the sequence of events. Check first
 that the local copy is safe to run things on (`PROJECT.md`, Local copies).
+
+Then run `ada-onboard local-wp --check`, which prints one line. On `ok`, go on. On
+`missing <what>`, tell the developer what is missing and offer to run `ada-onboard local-wp`,
+which adds two files to the site's WordPress root and up to two lines to `local.env`. On
+`missing LOCAL_WP_PATH`, ask for the site's WordPress root (its `app/public`, an absolute path)
+and pass it, quoted. Run it only on their yes. On `manual` (not Linux, or no Local), run
+`ada-onboard local-wp`, which writes nothing, and give the developer the instructions it prints.
 
 If the behaviour depends on the time of day or day of week, move the local site's clock to the
 time the record had, with `ada-clock`. Never change the computer's clock yourself.
