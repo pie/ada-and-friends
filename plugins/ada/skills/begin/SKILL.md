@@ -264,7 +264,7 @@ again if the developer had to be asked. No code until you have approved.
    her for them, on Sonnet, alongside Bob if he has items too:
    `Agent(subagent_type: "ada:tess", model: "sonnet", prompt: "Test fixes for step N: follow Test fixes in your role file.")`
    A re-review checks only the fixed items. If she says a full review is needed (the fix went
-   beyond the items, or into a fragile area), spawn her as in 3, on Opus. Escalate →
+   beyond the items, or into a fragile area), spawn her as in 3.3, on Opus. Escalate →
    decide, or take it to the developer. A Must Fix for unspecified UI goes through the test
    (`design-step.md`) before Bob is spawned for it. Repeat until `Ready for PR: YES`.
 5. **Tess, run.** `Agent(subagent_type: "ada:tess", model: "sonnet", prompt: "Run mode. Execute .claude/handoff/TEST-PLAN.md for step N against the current branch and write TEST-REPORT.md.")`
