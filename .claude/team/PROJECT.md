@@ -32,6 +32,7 @@ two lines as they are and change only the values.
 
 - **Approvers:** none
 - **Trusted:** none
+- **Areas:** defaults kept (Anna Werno, 11 Dec 2026)
 
 This project has no areas table, so a brief has one area, everything, approved by the
 Approvers with the `brief-approved` label on the brief's draft PR. Approvers and Trusted need no

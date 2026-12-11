@@ -120,8 +120,9 @@ them, to keep Ada's context small):
    `effort: "medium"` to the Opus spawns. In a product (`Kind: product` with a `Knowledge base:`
    folder), when the brief's Asana task is a card from the support project (`config.json`
    `asana.projectGid`), Ada (`knowledge-base.md`) writes or updates its knowledge-base entry in
-   the worktree before Claudia's review and records it, or why none was needed, on a
-   `Knowledge base:` line in `BUILD-LOG.md`. Claudia's item 13 (Docs still true) makes a missing
+   the worktree once item 3's `UI not specified:` design check has passed (a return to design
+   or to Bob starts item 3 again) and before Claudia's review, and records it, or why none was
+   needed, on a `Knowledge base:` line in `BUILD-LOG.md`. Claudia's item 13 (Docs still true) makes a missing
    entry, or one whose Cause, Solution or status doesn't match the fix, Should Fix; Ada fixes it,
    not Bob.
 5. Session end at each phase break (Session end): `CHECKPOINT.md`, then `/ada:pickup` in a fresh
