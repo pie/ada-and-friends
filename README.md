@@ -141,7 +141,9 @@ ada-onboard clock LOCAL_WP_PATH="<the site's WordPress root>" LOCAL_WP="wp --pat
 ```
 
 It writes your setup to `.claude/team/local.env`, which stays on your machine. The site's
-`LOCAL_URL` goes there too.
+`LOCAL_URL` goes there too. On Linux with Local, run
+`ada-onboard local-wp "<the site's WordPress root>"` first, and use `LOCAL_WP=wp` unless it prints
+`skipped  LOCAL_WP` (your repo isn't inside the root); then give `clock` your own command, as above.
 
 - **Linux with Local** (the `local-linux` setup): only that site's clock moves, and your
   computer's stays real. Install libfaketime once with `sudo apt install faketime`, run
@@ -199,8 +201,11 @@ so when it fails to pull.
 
 **2. Add the site's report token to `local.env`.** It lets the tests create users and orders, and
 the plugin removes them when the run ends. Presstest > Settings shows it masked, so read it with
-WP-CLI instead: in Local, right-click the site, choose Open site shell, and run this, with the
-project's path. It adds the token without printing it:
+WP-CLI instead. On Linux with Local, run `ada-onboard local-wp "<the site's WordPress root>"` once
+in the repo, then run this in that root with plain `wp`. On a Mac or Windows, choose Open site shell
+(right-click the site in Local) and run it there. Replace `<the project>` in the command with
+your repo's absolute path: you are running it in the site's root, not in the repo. It adds the token
+without printing it:
 
 ```sh
 printf 'PRESSTEST_SECRET=%s\n' "$(wp option get presstest_companion_report_secret)" >> "<the project>/.claude/team/local.env"
