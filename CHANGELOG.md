@@ -5,7 +5,11 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
-Nothing yet.
+- **Ada writes a product's knowledge-base entry after the design check.** In `/ada:begin`, Direct
+  Bob, Claudia and Tess, item 3 now runs in order: the `UI not specified:` check first, then the
+  knowledge-base entry, then Claudia. If the check sends the work back to design or to Bob, item 3
+  starts again from the top on the next `Ready for Review: YES`, so the entry never describes a
+  build the design check sends back. What the entry contains is unchanged.
 
 ## 0.17.0, 10 Dec 2026
 
