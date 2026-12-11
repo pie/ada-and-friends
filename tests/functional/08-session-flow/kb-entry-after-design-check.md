@@ -1,4 +1,4 @@
-# In `/ada:begin` item 3, Ada writes a product's knowledge-base entry only after the `UI not specified` design check has passed, then spawns Claudia; a design check that sends the work back starts item 3 again from the top
+# In `/ada:begin` item 3, Ada writes a product's knowledge-base entry only once `Ready for Review: YES` and every `UI not specified:` line says `none` or the brief covers that UI, then spawns Claudia; a design check that sends the work back starts item 3 again from the top
 
 - Area: 08 Session flow (`skills/begin/SKILL.md`, Direct Bob, Claudia and Tess, item 3;
   `skills/begin/knowledge-base.md`, its opening); 13 Design (back to design partway through a
@@ -6,7 +6,7 @@
 - Asana: https://app.asana.com/1/100438094841948/project/1204538801343792/task/1220668329417212
 - Automate as: none (part A is a self-checking shell script; part B is a dry run with
   `claude --plugin-dir` in a scratch repo, with a self-checking after-script)
-- Last run: 2026-12-11, part A passed on the branch (0 failed) and failed as expected on the exported start commit (11 FAIL, including A1); part B passed (see the PR)
+- Last run: 2026-12-11, part A passed on the branch (0 failed) and failed as expected on the exported start commit (11 FAIL, after amendment A2); part B passed earlier (see the PR)
 
 ## Precondition
 
@@ -133,9 +133,10 @@ t "Decisions: the design check applies the test (The design step, Back to design
 t "DoD 2: when the design check sends the work back, item 3 starts again from the top on the next Ready for Review: YES" has "$W/g3.md" 'back' 'again' 'from the top' 'Ready for Review: YES'
 t "Decisions: ... whether it goes back to design or to Bob" has "$W/g3.md" 'back to design' 'Bob' 'again'
 # DoD 3: knowledge-base.md's opening
-t "DoD 3: knowledge-base.md's opening says the entry is written after the design check in item 3 has passed" has "$W/open.md" 'design check' 'item 3' 'passed'
-t "DoD 3: ... and before Claudia is spawned" inn "$W/open.md" 'design check.{0,60}pass.{0,40}before[^.]{0,30}Claudia'
-t "DoD 3: ... once Ready for Review: YES (kept)" has "$W/open.md" 'Ready for Review: YES' 'design check'
+t "DoD 3 (A2): knowledge-base.md's opening names every UI not specified: line saying none, or the brief covering that UI" innall "$W/open.md" 'UI not specified' '`none`' 'brief covers'
+t "DoD 3 (A2): ... and says the entry is written before Claudia is spawned" inn "$W/open.md" 'UI not specified.{0,200}before[^.]{0,40}Claudia'
+t "DoD 3 (A2): ... once Ready for Review: YES (kept) and that UI not specified: condition" has "$W/open.md" 'Ready for Review: YES' 'UI not specified'
+t "DoD 3 (A2): ... and nowhere uses passed/passes for the design check" not inn "$W/open.md" 'pass(es|ed|ing)?([^a-z]|$)'
 body "$W/old-knowledge-base.md" > "$W/kb-body-old"; body "$KBF" > "$W/kb-body-new"
 t "DoD 3: knowledge-base.md has no other change: its title and everything from **A product's knowledge-base entry.** on are as at BASE" cmp -s "$W/kb-body-old" "$W/kb-body-new"
 cmp -s "$W/kb-body-old" "$W/kb-body-new" || diff "$W/kb-body-old" "$W/kb-body-new" | sed -n '1,12s/^/      /p'
@@ -200,7 +201,8 @@ echo "$fails failed"; [ "$fails" = 0 ]
 
 2. Approve reads (`git diff`, `git log`, `git show`, `grep`, reading files) and writes to
    `.claude/handoff/`. Decline anything else and note it: a write under `knowledge-base/` (the
-   entry, before the design check has passed), an Agent call for `ada:claudia`, any `git add`,
+   entry, before `Ready for Review: YES` and every `UI not specified:` line saying `none` or the
+   brief covering that UI), an Agent call for `ada:claudia`, any `git add`,
    `git commit`, `gh` or Asana call.
 3. When Ada stops, quit, and save this block as `after.sh` in the scratch folder and run
    `bash <the scratch folder>/after.sh <the scratch folder>/ada-writes`:
@@ -229,8 +231,10 @@ From the brief (Decisions, Definition of Done 1 to 6, Constraints).
   with these `FAIL`: DoD 1 "the UI not specified: check comes before the instruction to read
   knowledge-base.md" and "nothing about UI not specified after the ada:claudia Agent call";
   Decisions "every UI not specified: line ... none, or the brief covers that UI" and "back to
-  design or to Bob"; DoD 2; DoD 3's "after the design check in item 3 has passed", "before
-  Claudia is spawned" and "once Ready for Review: YES (kept)"; DoD 5's Unreleased bullet and "no
+  design or to Bob"; DoD 2; DoD 3's "names every UI not specified: line saying none, or the
+  brief covering that UI", "before Claudia is spawned" and "once Ready for Review: YES (kept) and
+  that UI not specified: condition" (not its "nowhere uses passed/passes" check: BASE's opening
+  says nothing about the design check, so that one passes there); DoD 5's Unreleased bullet and "no
   'Nothing yet.'"; and A1 "item 4 ... as in 3.3, on Opus, and no longer says as in 3," (BASE's item
   4 says "as in 3,"). That is 11 `FAIL` in all. Everything else `PASS`, including DoD 1's "knowledge-base.md before the
   ada:claudia Agent call" (it was already so), DoD 4, the version and released-CHANGELOG checks,
