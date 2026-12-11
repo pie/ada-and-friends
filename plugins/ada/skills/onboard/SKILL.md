@@ -152,9 +152,18 @@ computer's clock to test a date. Each developer's setup is in `.claude/team/loca
 the lines of `local.env` named here; the file also holds the developer's secrets.
 
 1. **Write the setup.** Ask the developer for the site's WordPress root (on Local, the site's
-   `app/public`, as an absolute path) and the command that runs WP-CLI on it (`PROJECT.md`,
-   Running WP-CLI on the local site; else `wp --path=<the root>`), unless you have them. Then
-   run `ada-onboard clock` with both, quoted:
+   `app/public`, as an absolute path), unless you have it. On a Local site, first run
+   `ada-onboard local-wp "<the root>"`, which sets plain `wp` up to reach the site's database.
+   When it ends with its `next:` line and didn't print `skipped  LOCAL_WP`, run
+   `ada-onboard clock` with `LOCAL_WP=wp`:
+
+   ```sh
+   ada-onboard clock LOCAL_WP_PATH="<the root>" LOCAL_WP=wp
+   ```
+
+   Otherwise (it printed `manual` or `skipped  LOCAL_WP`, or refused), give the developer what
+   it printed and ask for the command that runs WP-CLI on the site (`PROJECT.md`, Running WP-CLI
+   on the local site; else `wp --path=<the root>`). Then run `ada-onboard clock` with both, quoted:
 
    ```sh
    ada-onboard clock LOCAL_WP_PATH="<the root>" LOCAL_WP="<the command>"

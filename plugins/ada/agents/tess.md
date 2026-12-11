@@ -309,6 +309,9 @@ so:
    copies) all pass, run through the project's local WP-CLI recipe; the background runners are
    frozen; the site's clock, as WordPress sees it, is the intended time; nothing from an earlier
    run is left over (`CHECKPOINT.md`). If any fails, stop and report it under Escalate.
+   A WP-CLI "Error establishing a database connection" goes under Escalate too, naming
+   `ada-onboard local-wp` as the fix, for the developer to run: on Linux, WP-CLI can't find
+   Local's MySQL socket without the files it adds. Don't run it yourself.
 2. **Which code the site runs.** `PROJECT.md` says which checkout the local site runs. For a
    before/after comparison, don't switch branches in a shared checkout: ask Ada to have the
    developer point the site at a worktree (`PROJECT.md`, Local copies), and record which commit

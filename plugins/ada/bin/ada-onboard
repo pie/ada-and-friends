@@ -60,6 +60,28 @@
 #       "setup: <the ADA_CLOCK_ADAPTER local.env now gives>". Both arguments are needed, once
 #       each; any other argument, or an empty value, one holding a newline or a #, or one of the
 #       form <...>, exits 2 with nothing written.
+#   ada-onboard local-wp [<site root>]
+#       Sets plain wp up for a Local site on Linux, where WP-CLI can't find Local's MySQL socket on
+#       its own. <site root> is the site's WordPress root (.../app/public), outside this repo; ~ is
+#       expanded. Without it, LOCAL_WP_PATH from .claude/team/local.env. The site is the one in
+#       ~/.config/Local/sites.json whose path, plus app/public, is that folder (as ada-clock finds
+#       it). Adds wp-cli-local-socket.php, setting PHP's mysqli socket to the absolute
+#       ~/.config/Local/run/<site ID>/mysql/mysqld.sock if it exists, and wp-cli.yml requiring it.
+#       Prints "added  <path>" or "kept   <path>" per file, never changing one that exists, and
+#       "note: add wp-cli-local-socket.php to the require list in <path>" for a kept wp-cli.yml
+#       not naming it. Then appends LOCAL_WP_PATH=<root> and LOCAL_WP=wp to local.env as clock
+#       does, and "next: start the site in Local, then run wp from this repo". A repo outside the
+#       root gets "note: this repo is not inside <root>, so wp run here won't find the site" after
+#       the files, "skipped  LOCAL_WP", and "next: ... then run wp in <root>". Exits 2, nothing
+#       written: an argument clock refuses, no root, a root in this repo, no single site there in a
+#       readable sites.json, or an ID not letters, digits, _ and -. Exits 2 naming the root and any
+#       file created first (local.env unchanged) when a file can't be made or a kept wp-cli.yml
+#       read. Not Linux, or no ~/.config/Local folder: "manual" and the files to make; exit 3.
+#   ada-onboard local-wp --check
+#       Writes nothing and prints one line: "ok" (exit 0) when local.env gives a LOCAL_WP_PATH
+#       holding both files; "missing LOCAL_WP_PATH", "missing wp-cli-local-socket.php" or
+#       "missing wp-cli.yml" (exit 1), the first missing; "manual" (exit 3) where local-wp would
+#       print the manual instructions. Doesn't check that the site is running.
 
 set -euo pipefail
 
@@ -108,6 +130,65 @@ def write_hashes(root, hashes):
         for rel in sorted(hashes):
             f.write(f"{hashes[rel][0]} {hashes[rel][1]} {rel}\n")
 '
+
+# This computer's settings, which clock and local-wp add to and never change.
+conf="$root/.claude/team/local.env"
+# The value local.env gives a key, parsed as bin/ada-clock and bin/presstest parse it: the last
+# line for the key wins. A copy of their parser, because scripts can't share a file outside
+# templates/: a change to one of the three is made to all three.
+env_value() {
+	local want="$1" line key val found=''
+	if [ -f "$conf" ]; then
+		while IFS= read -r line || [ -n "$line" ]; do
+			line="${line%$'\r'}"
+			[[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+			[[ "$line" =~ ^[[:space:]]*([A-Z_]+)[[:space:]]*=[[:space:]]*(.*)$ ]] || continue
+			key="${BASH_REMATCH[1]}"; val="${BASH_REMATCH[2]}"
+			[ "$key" = "$want" ] || continue
+			if [[ "$val" =~ ^\"([^\"]*)\"([[:space:]]+#.*)?[[:space:]]*$ || "$val" =~ ^\'([^\']*)\'([[:space:]]+#.*)?[[:space:]]*$ ]]; then
+				val="${BASH_REMATCH[1]}"
+			else
+				val="${val%%[[:space:]]#*}"
+				val="${val%"${val##*[![:space:]]}"}"
+			fi
+			[[ "$val" == '<'*'>' ]] && val=''
+			found="$val"
+		done < "$conf"
+	fi
+	printf '%s' "$found"
+}
+# Exits 2 for a value local.env couldn't give back: it holds one value a line, a # starts a
+# comment, and ada-clock reads <...> as empty.
+env_check() {
+	case "$2" in
+	'') die "$1 is empty" ;;
+	*$'\n'*|*$'\r'*) die "$1 holds a newline" ;;
+	*'#'*) die "$1 holds a #, which local.env reads as a comment" ;;
+	'<'*'>') die "$1 is a <prompt>, which ada-clock reads as empty" ;;
+	esac
+}
+# Appends KEY=value to local.env, creating it if missing, unless the key already reads as a value.
+# Prints "added    KEY=value" or "kept     KEY".
+env_add() {
+	if [ -n "$(env_value "$1")" ]; then
+		echo "kept     $1"
+		return 0
+	fi
+	mkdir -p "$(dirname "$conf")"
+	# A last line without its newline gets one, so the new line isn't joined to it.
+	if [ -s "$conf" ] && [ -n "$(tail -c 1 "$conf")" ]; then printf '\n' >> "$conf"; fi
+	printf '%s=%s\n' "$1" "$2" >> "$conf"
+	echo "added    $1=$2"
+}
+# local-linux on Linux with Local's folder, where ada-clock's local-linux setup reads Local's sites
+# and php-fpm from; manual otherwise.
+local_setup() {
+	if [ "$(uname -s)" = Linux ] && [ -d "$HOME/.config/Local" ]; then
+		echo 'local-linux'
+	else
+		echo 'manual'
+	fi
+}
 
 case "$cmd" in
 files)
@@ -402,67 +483,152 @@ clock)
 		LOCAL_WP) [ -z "$wp_command" ] || die "LOCAL_WP given twice" ;;
 		*) die "expected LOCAL_WP_PATH=<path> or LOCAL_WP=<command>: $arg" ;;
 		esac
-		# local.env holds one value a line, a # starts a comment, and ada-clock reads <...> as
-		# empty, so none of them could be read back as given.
-		case "$value" in
-		'') die "$key is empty" ;;
-		*$'\n'*|*$'\r'*) die "$key holds a newline" ;;
-		*'#'*) die "$key holds a #, which local.env reads as a comment" ;;
-		'<'*'>') die "$key is a <prompt>, which ada-clock reads as empty" ;;
-		esac
+		env_check "$key" "$value"
 		if [ "$key" = LOCAL_WP_PATH ]; then wp_path="$value"; else wp_command="$value"; fi
 	done
 	[ -n "$wp_path" ] && [ -n "$wp_command" ] || die 'usage: ada-onboard clock LOCAL_WP_PATH=<path> LOCAL_WP=<command>'
-	conf="$root/.claude/team/local.env"
-	# The value local.env gives a key, parsed as bin/ada-clock and bin/presstest parse it: the last
-	# line for the key wins. A copy of their parser, because scripts can't share a file outside
-	# templates/: a change to one of the three is made to all three.
-	env_value() {
-		local want="$1" line key val found=''
-		if [ -f "$conf" ]; then
-			while IFS= read -r line || [ -n "$line" ]; do
-				line="${line%$'\r'}"
-				[[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
-				[[ "$line" =~ ^[[:space:]]*([A-Z_]+)[[:space:]]*=[[:space:]]*(.*)$ ]] || continue
-				key="${BASH_REMATCH[1]}"; val="${BASH_REMATCH[2]}"
-				[ "$key" = "$want" ] || continue
-				if [[ "$val" =~ ^\"([^\"]*)\"([[:space:]]+#.*)?[[:space:]]*$ || "$val" =~ ^\'([^\']*)\'([[:space:]]+#.*)?[[:space:]]*$ ]]; then
-					val="${BASH_REMATCH[1]}"
-				else
-					val="${val%%[[:space:]]#*}"
-					val="${val%"${val##*[![:space:]]}"}"
-				fi
-				[[ "$val" == '<'*'>' ]] && val=''
-				found="$val"
-			done < "$conf"
-		fi
-		printf '%s' "$found"
-	}
-	# The folder ada-clock's local-linux setup reads Local's sites and php-fpm from.
-	if [ "$(uname -s)" = Linux ] && [ -d "$HOME/.config/Local" ]; then
-		setup='local-linux'
-	else
-		setup='manual'
-	fi
-	mkdir -p "$(dirname "$conf")"
-	for key in ADA_CLOCK_ADAPTER LOCAL_WP_PATH LOCAL_WP; do
-		case "$key" in
-		ADA_CLOCK_ADAPTER) value="$setup" ;;
-		LOCAL_WP_PATH) value="$wp_path" ;;
-		LOCAL_WP) value="$wp_command" ;;
-		esac
-		if [ -n "$(env_value "$key")" ]; then
-			echo "kept     $key"
-			continue
-		fi
-		# A last line without its newline gets one, so the new line isn't joined to it.
-		if [ -s "$conf" ] && [ -n "$(tail -c 1 "$conf")" ]; then printf '\n' >> "$conf"; fi
-		printf '%s=%s\n' "$key" "$value" >> "$conf"
-		echo "added    $key=$value"
-	done
+	env_add ADA_CLOCK_ADAPTER "$(local_setup)"
+	env_add LOCAL_WP_PATH "$wp_path"
+	env_add LOCAL_WP "$wp_command"
 	echo "setup: $(env_value ADA_CLOCK_ADAPTER)"
 	;;
+local-wp)
+	usage='usage: ada-onboard local-wp --check | local-wp [<site root>]'
+	[ $# -le 1 ] || die "$usage"
+	check=''; wp_root=''
+	if [ "${1:-}" = --check ]; then
+		check=1
+	elif [ $# -eq 1 ]; then
+		wp_root="$1"
+		env_check LOCAL_WP_PATH "$wp_root"
+	fi
+	socket_file='wp-cli-local-socket.php'
+	# The two files' text, here and in the manual instructions. <socket path> is replaced when
+	# written: ini_set doesn't expand ~, so it is the absolute path. The file_exists guard keeps
+	# the setting off on any other computer the file reaches, such as a host the site is pushed to.
+	socket_php="<?php if ( file_exists( '<socket path>' ) ) { ini_set( 'mysqli.default_socket', '<socket path>' ); }"
+	wp_cli_yml="require: [$socket_file]"
+	if [ "$(local_setup)" = manual ]; then
+		echo manual
+		[ -z "$check" ] || exit 3
+		echo "Put these two files in the site's WordPress root. <socket path> is the site's MySQL socket (in Local: the site's Database tab, Socket)."
+		printf -- '--- %s\n%s\n--- wp-cli.yml\n%s\n' "$socket_file" "$socket_php" "$wp_cli_yml"
+		exit 3
+	fi
+	[ -n "$wp_root" ] || wp_root="$(env_value LOCAL_WP_PATH)"
+	case "$wp_root" in
+	'~') wp_root="$HOME" ;;
+	'~/'*) wp_root="$HOME/${wp_root#"~/"}" ;;
+	esac
+	wp_root="${wp_root%/}"
+	if [ -n "$check" ]; then
+		if [ -z "$wp_root" ]; then
+			echo 'missing LOCAL_WP_PATH'
+		elif [ ! -f "$wp_root/$socket_file" ]; then
+			echo "missing $socket_file"
+		elif [ ! -f "$wp_root/wp-cli.yml" ]; then
+			echo 'missing wp-cli.yml'
+		else
+			echo ok
+			exit 0
+		fi
+		exit 1
+	fi
+	[ -n "$wp_root" ] || die "no <site root> given and no LOCAL_WP_PATH in .claude/team/local.env; $usage"
+	case "$wp_root" in /*) ;; *) die "<site root> must be an absolute path: $wp_root" ;; esac
+	[ -d "$wp_root" ] || die "<site root> is not a folder: $wp_root"
+	real_root="$(cd "$wp_root" && pwd -P)" || die "<site root> can't be opened: $wp_root"
+	real_repo="$(cd "$root" && pwd -P)"
+	# The files hold this computer's paths, so they must never land where they could be committed.
+	case "$real_root/" in "$real_repo"/*) die "<site root> is inside this repo, where its files could be committed: $wp_root" ;; esac
+	local_dir="$HOME/.config/Local"
+	# Prints the ID of the site in sites.json whose WordPress root is the real path given. Returns 4
+	# for no single site there, 5 for a sites.json that can't be read or isn't Local's shape.
+	local_site_id() {
+		py - "$1" "$local_dir/sites.json" <<'PY'
+import json, os, sys
+real_root, sites_file = sys.argv[1:3]
+try:
+    with open(sites_file, encoding='utf-8') as f:
+        sites = json.load(f)
+    # The match in bin/ada-clock's local_site_line, so the two pick the same site for the same
+    # root: a change to one is made to both.
+    found = [key for key in sites if os.path.realpath(os.path.join(os.path.expanduser(sites[key]['path']), 'app', 'public')) == real_root]
+except (OSError, ValueError, KeyError, TypeError, AttributeError):
+    sys.exit(5)
+if len(found) != 1:
+    sys.exit(4)
+print(found[0])
+PY
+	}
+	site_id="$(local_site_id "$real_root")" && found=0 || found=$?
+	case "$found" in
+	0) ;;
+	4) die "no single Local site in $local_dir/sites.json has its WordPress root at $wp_root" ;;
+	5) die "can't read Local's sites from $local_dir/sites.json, to find the site at $wp_root" ;;
+	*) die "looking up the Local site at $wp_root failed" ;;
+	esac
+	# ada-clock's SITE_ID_PATTERN: a site ID as sites.json and Local's run folders name it.
+	site_id_re='^[A-Za-z0-9_-]+$'
+	[[ "$site_id" =~ $site_id_re ]] || die "the Local site at $wp_root has an ID ada-onboard can't use in a path: $site_id"
+	# Exits 6 when a file can't be created or written, or a kept wp-cli.yml can't be read, with
+	# nothing created; 7 when a file was created first (named on stderr).
+	ADA_SOCKET_FILE="$socket_file" ADA_SOCKET_PHP="$socket_php" ADA_WP_CLI_YML="$wp_cli_yml" \
+		py - "$wp_root" "$local_dir/run/$site_id/mysql/mysqld.sock" <<'PY' && wrote=0 || wrote=$?
+import os, sys
+wp_root, socket_path = sys.argv[1:3]
+socket_file = os.environ['ADA_SOCKET_FILE']
+# Escaped for the PHP single-quoted string the path goes in.
+php = os.environ['ADA_SOCKET_PHP'].replace('<socket path>', socket_path.replace('\\', '\\\\').replace("'", "\\'"))
+created = []
+for name, text in ((socket_file, php), ('wp-cli.yml', os.environ['ADA_WP_CLI_YML'])):
+    path = os.path.join(wp_root, name)
+    try:
+        try:
+            # Exclusive create: a file (or symlink) already there is never opened for writing.
+            with open(path, 'x', encoding='utf-8', newline='\n') as f:
+                created.append(path)
+                f.write(text + '\n')
+            print(f'added  {path}')
+        except FileExistsError:
+            print(f'kept   {path}')
+            if name == 'wp-cli.yml':
+                with open(path, encoding='utf-8', errors='replace') as f:
+                    if socket_file not in f.read():
+                        print(f'note: add {socket_file} to the require list in {path}')
+    except OSError as error:
+        print(f'ada-onboard: {path}: {error.strerror}', file=sys.stderr)
+        if created:
+            print('ada-onboard: created before it stopped: ' + ', '.join(created), file=sys.stderr)
+        sys.exit(7 if created else 6)
+PY
+	case "$wrote" in
+	0) ;;
+	6) die "can't set up WP-CLI's files in $wp_root (see above); nothing was written" ;;
+	7) die "stopped part way in $wp_root (see above): only the files named as created were written; local.env was not changed" ;;
+	*) die "writing WP-CLI's files in $wp_root failed" ;;
+	esac
+	# WP-CLI finds the site and wp-cli.yml by walking up from the folder it runs in, so plain wp
+	# only reaches the site from this repo when the repo is inside the root.
+	case "$real_repo/" in
+	"$real_root"/*) wp_here=1 ;;
+	*)
+		wp_here=''
+		echo "note: this repo is not inside $wp_root, so wp run here won't find the site"
+		;;
+	esac
+	env_add LOCAL_WP_PATH "$wp_root"
+	if [ -n "$wp_here" ]; then
+		env_add LOCAL_WP wp
+		echo 'next: start the site in Local, then run wp from this repo'
+	else
+		# ada-clock runs LOCAL_WP from this repo, where plain wp can't find the site; onboard asks
+		# the developer for the command instead and passes it to clock.
+		echo 'skipped  LOCAL_WP'
+		echo "next: start the site in Local, then run wp in $wp_root"
+	fi
+	;;
 *)
-	die 'usage: ada-onboard files KEY=value... | kb [<path>] | refresh [--force | --decline] | gitignore | settings | check | clock LOCAL_WP_PATH=<path> LOCAL_WP=<command> (see the header of this script)'
+	die 'usage: ada-onboard files KEY=value... | kb [<path>] | refresh [--force | --decline] | gitignore | settings | check | clock LOCAL_WP_PATH=<path> LOCAL_WP=<command> | local-wp [--check | <site root>] (see the header of this script)'
 	;;
 esac
