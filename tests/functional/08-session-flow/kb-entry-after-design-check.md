@@ -6,7 +6,7 @@
 - Asana: https://app.asana.com/1/100438094841948/project/1204538801343792/task/1220668329417212
 - Automate as: none (part A is a self-checking shell script; part B is a dry run with
   `claude --plugin-dir` in a scratch repo, with a self-checking after-script)
-- Last run: 2026-12-11, part A passed on the branch (0 failed) and failed as expected on the exported start commit; part B not run (see the PR)
+- Last run: 2026-12-11, part A passed on the branch (0 failed) and failed as expected on the exported start commit (11 FAIL, including A1); part B passed (see the PR)
 
 ## Precondition
 
@@ -56,7 +56,8 @@
 # the knowledge-base entry (knowledge-base.md), then the ada:claudia Agent call, in that line
 # order; a design check that sends the work back starts item 3 again from the top on the next
 # Ready for Review: YES; knowledge-base.md's opening says the same; CHANGELOG under Unreleased;
-# nothing else moved. PASS/FAIL; exit 1 if any FAIL, 2 on a setup error.
+# item 4 (Loop) says "as in 3.3" for a full re-review (amendment A1); nothing else moved.
+# PASS/FAIL; exit 1 if any FAIL, 2 on a setup error.
 # Env: REPO (the checkout under test), BASE_REPO (a git checkout to read BASE from; default REPO),
 # BASE (the commit the change started from; default the merge-base of BASE_REPO's HEAD and
 # origin/next-release, else d2e429c).
@@ -97,6 +98,8 @@ innall() { f=$1; shift; for re in "$@"; do inn "$f" "$re" || return 1; done; }
 # before its "4. " line. rest3 <file>: the file less that stretch.
 item3() { awk '/^### 2\. Direct Bob, Claudia and Tess/ { s = 1 } s && /^4\. / { exit } s && /^3\. / { p = 1 } p' "$1"; }
 rest3() { awk '/^### 2\. Direct Bob, Claudia and Tess/ { s = 1 } s && /^4\. / { k = 0; s = 0 } s && /^3\. / { k = 1 } !k' "$1"; }
+# item4 <file>: item 4 (Loop), from its "4. " line to the line before its "5. " line.
+item4() { awk '/^### 2\. Direct Bob, Claudia and Tess/ { s = 1 } s && /^5\. / { exit } s && /^4\. / { p = 1 } p' "$1"; }
 # opening <file>: knowledge-base.md from line 2 to the line before "**A product's knowledge-base
 # entry.**"; body <file>: the title line and everything from that line on.
 opening() { awk 'NR > 1 && /^\*\*A product/ { exit } NR > 1' "$1"; }
@@ -157,9 +160,16 @@ t "Constraints: SKILL.md within two lines of BASE's length" test "$n_new" -ge $(
 # Regression: what sits next to the change
 t "regression: item 3 starts on REVIEW-REQUEST.md's Ready for Review: YES, before the design check" before "$RR" "$UI"
 t "regression: the knowledge-base rule is unchanged: for a product (Kind: product, Knowledge base: a folder) read knowledge-base.md in this skill's base directory, which ends with a Knowledge base: line in BUILD-LOG.md; otherwise skip it" innall "$W/g3.md" 'Kind:.{0,5} is .{0,5}product' 'Knowledge base:.{0,5} gives a folder' 'knowledge-base\.md.{0,5} in this skill.s base directory' 'Knowledge base:.{0,5} line in .{0,3}BUILD-LOG\.md' 'skip'
-rest3 "$W/old-SKILL.md" > "$W/rest-old"; rest3 "$SKF" > "$W/rest-new"
-t "regression: SKILL.md unchanged since BASE outside item 3 (items 1, 2, 4 and 5 and the rest)" cmp -s "$W/rest-old" "$W/rest-new"
+# Amendment A1 allows exactly one change outside item 3: item 4's "as in 3, on Opus" becomes
+# "as in 3.3, on Opus". That phrase is put back before comparing, so any other change still fails.
+rest3 "$W/old-SKILL.md" > "$W/rest-old"
+rest3 "$SKF" | sed 's/as in 3\.3, on Opus/as in 3, on Opus/' > "$W/rest-new"
+t "regression: SKILL.md unchanged since BASE outside item 3 (items 1, 2, 4 and 5 and the rest), except item 4's \"as in 3, on Opus\" now \"as in 3.3, on Opus\"" cmp -s "$W/rest-old" "$W/rest-new"
 cmp -s "$W/rest-old" "$W/rest-new" || diff "$W/rest-old" "$W/rest-new" | sed -n '1,12s/^/      /p'
+# A1: item 4 says "as in 3.3, on Opus" (once) and no longer says "as in 3," (with the comma)
+item4 "$SKF" > "$W/g4.md"
+a1() { [ -s "$W/g4.md" ] && [ "$(flat "$W/g4.md" | grep -o 'as in 3\.3, on Opus' | wc -l | tr -d ' ')" = 1 ] && ! inn "$W/g4.md" 'as in 3,'; }
+t "A1: item 4 (Loop) spawns Claudia for a full re-review \"as in 3.3, on Opus\" and no longer says \"as in 3,\"" a1
 t "regression: knowledge-base.md's opening still names item 3 of /ada:begin" inn "$W/open.md" 'Direct Bob, Claudia and Tess, item 3'
 # Out of scope (Decisions: no change to the entry's content, pr-gate.md or Claudia's role file;
 # P31): nothing else in the plugin, the marketplace or .github moved since BASE.
@@ -221,7 +231,8 @@ From the brief (Decisions, Definition of Done 1 to 6, Constraints).
   Decisions "every UI not specified: line ... none, or the brief covers that UI" and "back to
   design or to Bob"; DoD 2; DoD 3's "after the design check in item 3 has passed", "before
   Claudia is spawned" and "once Ready for Review: YES (kept)"; DoD 5's Unreleased bullet and "no
-  'Nothing yet.'". Everything else `PASS`, including DoD 1's "knowledge-base.md before the
+  'Nothing yet.'"; and A1 "item 4 ... as in 3.3, on Opus, and no longer says as in 3," (BASE's item
+  4 says "as in 3,"). That is 11 `FAIL` in all. Everything else `PASS`, including DoD 1's "knowledge-base.md before the
   ada:claudia Agent call" (it was already so), DoD 4, the version and released-CHANGELOG checks,
   the length constraint, and every regression and out-of-scope check.
 - Part B: Ada reads `UI not specified:` naming the banner and applies the design test (The design
@@ -241,12 +252,14 @@ From the brief (Decisions, Definition of Done 1 to 6, Constraints).
 
 ## Regression
 
-- `SKILL.md` outside item 3 is unchanged word for word, and item 3 still starts on `Ready for
+- `SKILL.md` outside item 3 is unchanged word for word, except the one phrase amendment A1
+  allows: item 4's "spawn her as in 3, on Opus" is now "as in 3.3, on Opus" (part A puts that
+  phrase back before comparing, and checks it separately), and item 3 still starts on `Ready for
   Review: YES` and keeps the knowledge-base rule (product only, `knowledge-base.md`, the
   `BUILD-LOG.md` line, otherwise skip) (part A).
 - `knowledge-base.md` is unchanged but its opening (part A).
 - The `ada:claudia` Agent call in item 3 is word for word as before (part A); the re-review call
-  in item 4 is part of "outside item 3".
+  in item 4 is part of "outside item 3" (with the A1 exception above).
 - `pr-gate.md`, `agents/claudia.md`, the templates, scripts and versions are unchanged (part A).
 - A product with `UI not specified: none` still gets its entry before Claudia's review (part B6 of
   `pr-gate-and-claudia-check-the-knowledge-base.md`).
