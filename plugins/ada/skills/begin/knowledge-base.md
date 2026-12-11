@@ -1,8 +1,8 @@
 # Ada: a product's knowledge-base entry
 
 Read from `/ada:begin` (Direct Bob, Claudia and Tess, item 3) to write a product's knowledge-base
-entry, once Bob's `REVIEW-REQUEST.md` says `Ready for Review: YES` and the design check in item 3
-has passed, before you spawn Claudia.
+entry, once Bob's `REVIEW-REQUEST.md` says `Ready for Review: YES` and every `UI not specified:`
+line in it says `none` or the brief covers that UI (item 3, step 1), before you spawn Claudia.
 
 **A product's knowledge-base entry.** Only when `PROJECT.md` says `Kind:` is `product` and
 `Knowledge base:` gives a folder; with no `Kind:` line, `site`, or `none`, skip this. Before
