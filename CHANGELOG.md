@@ -5,6 +5,11 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
+- **Ada writes a product's knowledge-base entry after the design check.** In `/ada:begin`, Direct
+  Bob, Claudia and Tess, item 3 now runs in order: the `UI not specified:` check first, then the
+  knowledge-base entry, then Claudia. If the check sends the work back to design or to Bob, item 3
+  starts again from the top on the next `Ready for Review: YES`, so the entry never describes a
+  build the design check sends back. What the entry contains is unchanged.
 - **New `ada-onboard local-wp`: plain `wp` on a Local site on Linux.** WP-CLI there couldn't find
   Local's MySQL socket, so it needed Local's "Open site shell". `ada-onboard local-wp "<the site's
   WordPress root>"` adds two small files to that root, never changing ones already there, and
