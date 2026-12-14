@@ -5,7 +5,15 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
-Nothing yet.
+- **New `ada-onboard local-wp`: plain `wp` on a Local site on Linux.** WP-CLI there couldn't find
+  Local's MySQL socket, so it needed Local's "Open site shell". `ada-onboard local-wp "<the site's
+  WordPress root>"` adds two small files to that root, never changing ones already there, and
+  `LOCAL_WP_PATH` to your `local.env`, with `LOCAL_WP=wp` when your repo sits inside the root.
+  Then `wp` works in the root, and in your repo when it sits inside the root. The socket setting
+  only applies on a computer where that socket exists, so the files do nothing if the site is
+  pushed to a host. `/ada:begin` and `/ada:bughunt` check for it before using the
+  local site, with `ada-onboard local-wp --check`, and offer to run it; `/ada:onboard` runs it. On
+  a Mac or Windows it prints what to set up by hand.
 
 ## 0.17.0, 10 Dec 2026
 
