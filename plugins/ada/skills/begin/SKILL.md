@@ -270,8 +270,9 @@ again if the developer had to be asked. No code until you have approved.
    Running the plan is mechanical, so Sonnet is enough. A failure goes back to Bob, then a
    Claudia re-review of the fix, then Tess again. When `.claude/handoff/DESIGN.md` says
    `Status: agreed`, Tess's design comparison needs Chrome: ask the developer whether she may run
-   the local checks herself (below). Without Chrome it is not verified. After a local suite run,
-   copy her cleanup list into `CHECKPOINT.md`.
+   the local checks herself (below). Without Chrome it is not verified. Before a run that uses
+   the local site, check plain `wp` (below). After a local suite run, copy her cleanup list into
+   `CHECKPOINT.md`.
 
 Spawn them one at a time (you may keep talking with the developer meanwhile); the only parallel
 case is Tess planning and writing tests while Bob writes his plan. If Bob says a test is wrong, decide from the brief: either the brief changes (with the
@@ -311,7 +312,8 @@ Never skip a role to save time or tokens, or write the code yourself because Bob
 **When the developer asks Tess to run the local checks herself**, spawn her in run mode with
 "The developer has asked you to run the local checks yourself; follow Running local checks
 yourself in your role file." Before that, make sure the local site runs this step's code
-(`PROJECT.md`, Local copies). For checks in the browser, also make sure that:
+(`PROJECT.md`, Local copies), and check plain `wp` (Plain `wp` on the local site, below). For
+checks in the browser, also make sure that:
 
 - Chrome is connected (the developer runs `/chrome`);
 - `LOCAL_URL` is set in `.claude/team/local.env`;
@@ -323,6 +325,19 @@ Then add to her prompt "Chrome is connected; you may check the local site in the
 may switch to: <the user IDs the checks name, or none>." If Chrome isn't connected, say "Chrome
 is not connected" instead, and she gives the browser checks back as manual steps. Copy her
 cleanup list into `CHECKPOINT.md`.
+
+**Plain `wp` on the local site.** Before any Tess run that uses the local site (local checks she
+runs herself, or a local suite run), unless `PROJECT.md`'s Local copies says None, run
+`ada-onboard local-wp --check`. It prints one line:
+
+- `ok`: go on.
+- `missing <what>`: tell the developer what is missing, and offer to run `ada-onboard local-wp`.
+  It adds two files to the site's WordPress root and up to two lines to `local.env`, and
+  changes nothing already there. On `missing LOCAL_WP_PATH`, ask for the site's WordPress root (its
+  `app/public`, an absolute path) and pass it, quoted. Run it only on their yes, and give them
+  what it prints.
+- `manual` (not Linux, or no Local): run `ada-onboard local-wp`, which writes nothing, and give
+  the developer the instructions it prints.
 
 **A rule the developer sets for the team** (a new convention, a standard) goes into the project's
 `STANDARDS.md`, or to PIE as a proposed P rule, in its own PR. Never into your memory or the
