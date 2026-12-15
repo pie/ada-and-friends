@@ -28,7 +28,7 @@ when this is finished. Within a step, Iris asks only design questions, in the sa
 
 ## Assumptions
 
-No brief is drafted while anything is assumed. Before you draft:
+No brief is drafted while any assumption remains open. Before you draft:
 
 1. List every assumption still open, numbered, each with what depends on it.
 2. The developer answers each one, or accepts it explicitly ("accept 2 and 4").
