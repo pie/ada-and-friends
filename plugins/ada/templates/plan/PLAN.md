@@ -17,8 +17,9 @@ has shipped. -->
 ## Why this breakdown
 
 <!-- What each unit gives on its own, and why the order is what it is. A unit that ships alone
-leaves production working if the next one never comes: additive first (data, functions), callers
-next, what the customer sees last. -->
+leaves production working if the next one never comes. Each unit is a thin vertical slice. One that
+would change what a customer sees, or what other projects get, before it is whole ships behind a
+setting that is off until it is. -->
 
 ## Units
 

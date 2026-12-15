@@ -75,7 +75,7 @@ There are no hooks, cron or webhooks in the plugin: a plugin has no install or u
 it, or (in this repo only) a push to `main` runs the Release workflow.
 
 **A step, from `/ada:begin`** (`skills/begin/SKILL.md`, with `checkpoint.md`, `design-step.md`,
-`approval.md`, `knowledge-base.md` and `pr-gate.md` beside it, read only when the step needs
+`approval.md`, `knowledge-base.md`, `pr-gate.md` and `requirements.md` beside it, read only when the step needs
 them, to keep Ada's context small):
 
 1. Session start: read `PROJECT.md`; load `ada:efficiency`; `ada-handoff-init` if `.claude/handoff/`
@@ -94,13 +94,23 @@ them, to keep Ada's context small):
    worktree with no step on the step's branch; check the branch; `ada-onboard refresh`; the areas note (step 11, `approval.md`: once, when `ada-onboard check` prints `missing  areas table`, that is when
    `PROJECT.md` has neither an areas table nor an `Areas: defaults kept` line, it offers the starter
    set and commits the answer with the step's first commit). No step facts in auto-memory.
-2. Brief (Your three jobs; `design-step.md`): one PR or a plan (`ada:planning`); `.claude/handoff/BRIEF.md` with an
-   `Expected review:` level. Before the rest of the brief, once "done" is pinned down, Ada
-   applies the design test (begin, The design step); when it passes she offers the design step
-   and loads `ada:design`, and finishes the brief from `.claude/handoff/DESIGN.md`. The same
-   test runs again if undesigned UI turns up during the build. Before the brief is confirmed,
-   `ada-brief overlap` with its expected files; Ada fills `Overlaps:` and stops for the developer
-   on any overlap.
+2. Brief (Your three jobs; `design-step.md`): one PR or a plan; `.claude/handoff/BRIEF.md` with an
+   `Expected review:` level. In Direction mode Ada first pins down the requirements as
+   `requirements.md` says: rounds of numbered questions, about 7 at most a round, each with a
+   recommended answer; code facts looked up (a Sonnet Explore agent), not asked; no brief while an
+   assumption is open (each answered or accepted, accepted ones marked in Decisions). Iris follows it
+   for standalone `/ada:design`, recording accepted assumptions under "The problem" in the handoff
+   `DESIGN.md`, and asks her in-step design questions in the same round format. Then, once "done"
+   is pinned down, Ada applies the design test (begin, The design step); when it passes she offers
+   the design step and loads `ada:design`, and finishes the brief from `.claude/handoff/DESIGN.md`.
+   The same test runs again if undesigned UI turns up during the build. A plan (`ada:planning`)
+   is for work that doesn't fit one PR: each unit is a thin vertical slice through every layer it
+   touches (behind a setting that is off until it is whole, where it would change what a customer
+   sees or what other projects get), a wide refactor splits as expand / migrate / contract, and a
+   unit fits when its brief's `Expected review:` is small or medium (a large one is split); the
+   level is on the unit's brief, not in `PLAN.md`'s Units table, whose columns `ada-plan` reads.
+   Before the brief is confirmed, `ada-brief overlap` with its expected files; Ada fills
+   `Overlaps:` and stops for the developer on any overlap.
 3. Approval (`approval.md`): `ada-brief areas`; with an areas table Ada writes the brief's
    `Areas:` (the slugs it touches) and, always, `Author:` (`gh api user`), then runs
    `ada-brief who <areas>` (`ada-brief who` with no table). On `required <login>` she names the
