@@ -5,6 +5,10 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.18.0, 16 Dec 2026
+
 - **Ada pins down requirements by asking in rounds, and plans size units as tracer bullets.** In
   Direction mode Ada reads the new `requirements.md` (in the `begin` skill) before she writes the
   Outcome, Definition of Done and Out of scope. She asks every question whose prerequisites are
