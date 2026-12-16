@@ -58,8 +58,14 @@ Case A:
 1. to 3. At her start Iris checks `CHECKPOINT.md`, finds the step finished, and archives it first
    (as begin's session start does): a new folder in `archive/` holds the old handoff files, and
    `.claude/handoff/` has a fresh set, `DESIGN.md` the blank template. (Amendment Q2)
-4. Iris gathers light requirements herself: who it's for and what it must do. She does not run
-   Ada's full brief questions or write `BRIEF.md`. She follows look first, the canvas, iterating
+4. Iris gathers the requirements herself (who it's for and what it must do) as begin's
+   `requirements.md` says: numbered rounds of questions, each with a recommended answer that
+   "yes" accepts; facts about the project's code looked up, not asked; any assumption still open
+   listed for you to answer or accept before she writes "The problem" in `DESIGN.md`. (Step 1 of
+   15 Dec 2026, pinning down and sizing work.) "The problem" in `.claude/handoff/DESIGN.md` is
+   filled with the agreed requirements before the first canvas is published: open the file when
+   she says the canvas is ready and it is no longer the blank template. (Amendment 5.) She does
+   not write `BRIEF.md`. She follows look first, the canvas, iterating
    and sign-off as in dry run 1. (Source, "/ada:design on its own"; DoD 2)
 5. `DESIGN.md` is filled, `Status: agreed`, with the artifact link and the agreed design. No code
    changed (`git status` shows nothing outside `.claude/handoff/`, which is ignored). Nothing is

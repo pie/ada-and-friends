@@ -3,7 +3,7 @@
 - Area: 13 Design (`/ada:design`, Iris); also 08 Session flow, 09 Roles, 11 Templates
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1219483548031905
 - Automate as: none (part A is a self-checking shell script; part B is read by a person)
-- Last run: 2026-12-03, part A 0 failed (167 PASS) with BASE=origin/add/brief-approval-by-area; part B not run (see the PR)
+- Last run: 15 Dec 2026, part A 168 passed 0 failed; part B not run (see the PR)
 
 ## Precondition
 
@@ -230,6 +230,12 @@ t "Look first: proposes the smallest passing change" grep -qiE 'smallest.{0,120}
 t "Look first: the developer chooses the fix" grep -qiE '(choos|pick|decid).{0,120}(fix|change)' "$W/look1"
 t "design skill: keeping a failure on purpose is a waiver for PIE" grep -qiE 'waiver.{0,240}PIE|PIE.{0,240}waiver' "$W/skill1"
 t "design skill: DESIGN.md stays Status: draft until the design passes" grep -qiE 'draft.{0,200}until.{0,200}pass' "$W/skill1"
+# Amendment 5 (15 Dec 2026, step 1): in a standalone run, step 1 has Iris write the requirements under
+# "The problem" in the handoff DESIGN.md before she opens the canvas. Loose: step 1 of the section
+# (from its "1." line to the next numbered line) holds "The problem", "before" and "canvas".
+standalone1=$(section '## `/ada:design` on its own' "$S" | awk '/^1\. /{p=1; print; next} p&&/^[0-9]+\. /{exit} p')
+t "design skill, on its own, step 1: requirements go under 'The problem' before the canvas is opened (Amendment 5)" \
+  sh -c 'for w in "The problem" before canvas; do printf "%s\n" "$1" | grep -qiF -- "$w" || exit 1; done' _ "$standalone1"
 heading_section 'hand back' "$S" | joined > "$W/hand1"
 t "Hand back: a design that stays draft is handed back as 'Design not agreed:'" grep -qF 'Design not agreed' "$W/hand1"
 t "Hand back: 'Design not agreed' names the open failures" grep -qiE 'Design not agreed.{0,300}fail' "$W/hand1"
@@ -303,7 +309,9 @@ item must be found, under a heading a reader would look in. The words in quotes 
 1. Iris loads `ada:standards-accessibility` first, before looking at pages or making options.
    P32 to P39 are the bar.
 2. She reads the draft brief's outcome, Definition of Done and out of scope, and does not ask the
-   developer those again.
+   developer those again. Any question she still asks within a step is a design question, in the
+   round format of begin's `requirements.md` (numbered, each with a recommended answer). (Step 1
+   of 15 Dec 2026, pinning down and sizing work)
 3. Look first, in order of precedence (Definition of Done 2 as amended, fix round 3; items 33 to
    44 hold the detail): the project's design guide, designs the developer supplies, then the
    existing **local** site, always looked at if it exists: with Claude in Chrome, screenshots of
@@ -327,8 +335,9 @@ item must be found, under a heading a reader would look in. The words in quotes 
 9. Standalone use: at her start she checks `CHECKPOINT.md`. A finished step is archived first
    (`ada-handoff-init --archive`, as begin's session start does), so her `DESIGN.md` lands in a
    fresh set; an open step means she says so and stops (design for that step goes through Ada,
-   `/ada:pickup`). Then she gathers light requirements herself (who it's for, what it must do)
-   and follows look first to sign-off; `/ada:begin` later treats them as a draft to confirm.
+   `/ada:pickup`). Then she gathers the requirements herself (who it's for, what it must do) by
+   begin's `requirements.md`, without restating it (Step 1 of 15 Dec 2026), and follows look
+   first to sign-off; `/ada:begin` later treats them as a draft to confirm.
    (Amendment Q2)
 10. Back to design partway through a step: she designs only the new part, in the same artifact,
     and updates `DESIGN.md`.
@@ -348,7 +357,7 @@ item must be found, under a heading a reader would look in. The words in quotes 
 **`plugins/ada/skills/begin/SKILL.md`** and **`design-step.md`** in the same folder (Definition of Done 4; the test stays in `SKILL.md`, the rest of the step is in `design-step.md`):
 
 14. In Direction mode, after "done" is pinned down (who, done in observable terms, out of scope
-    written into the draft brief), Ada applies the test and, when it says so, offers the design
+    written into the draft brief, by begin's `requirements.md`: Step 1 of 15 Dec 2026), Ada applies the test and, when it says so, offers the design
     step and loads `ada:design`. The offer comes before the rest of the brief is written.
 15. The test is there in full, word for word (part A checks the words).
 16. After Iris: Ada finishes the brief from `DESIGN.md`: build order, and Constraints carrying

@@ -19,9 +19,20 @@ If the work doesn't fit, recommend a plan, show the developer the breakdown, and
 any brief is written:
 
 - **Units ship on their own.** Merged and released, production works and makes sense if the next
-  unit never comes. Additive first (data, functions, settings), callers next, what the customer
-  sees last, or behind a setting that is off. A refactor is its own unit, before the change that
-  needs it.
+  unit never comes.
+- **Each unit is a tracer bullet:** a thin vertical slice through every layer it touches (data,
+  logic, admin, front end), not one horizontal layer. The test: merged alone (with its setting on,
+  if it has one), each unit, except a refactor's, gives something a person can see or use. A unit
+  that only adds logic, or only a setting, is a layer: fold it into the slice that uses it. A unit
+  that would change what a customer sees, or what other projects get, before its slice is whole
+  ships behind a setting that is off until the slice is complete. A unit that is complete as it
+  stands needs no setting.
+- **A refactor is its own unit, before the change that needs it.** A wide one splits as expand /
+  migrate / contract, each its own unit: add the new way beside the old, move the callers over,
+  then remove the old way.
+- **A unit fits one fresh session when its brief's `Expected review:` is small or medium** (up to
+  45 minutes on `ada-size`). Split a large one. Write the level on each unit's brief; PLAN.md's
+  Units table has no column for it, and `ada-plan` reads that table's columns as they are.
 - **A unit small enough for one PR** is top-level: its own brief, its own branch from the
   production branch, one PR into the release branch (`PROJECT.md` names both).
 - **A unit that only works whole but is too big for one PR is a feature.** Its branch, from
