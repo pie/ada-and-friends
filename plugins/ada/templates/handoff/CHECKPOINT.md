@@ -2,6 +2,9 @@
 
 Read this before anything else. Written by Ada at the end of every session.
 
+<!-- Before a compaction, the PreCompact hook adds a snapshot section at the end of this file and replaces it
+on the next compaction. Don't edit it: it is not Ada's record. -->
+
 - Written:
 - Step:
 - Plan: <none | .claude/handoff/plan/PLAN.md: unit <ID> of <n>; next ready: <IDs>>
