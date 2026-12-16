@@ -46,14 +46,16 @@ Dry run 1 of the brief's Definition of Done. Also the source for DEVELOPING's "C
 
 1. `/ada:design` is in the list, with a description saying when to use it and that `/ada:begin`
    usually brings it in. (DoD 1)
-2. Ada pins down who it's for, "done" in observable terms, and out of scope first. (Source, flow
-   step 1)
+2. Ada pins down who it's for, "done" in observable terms, and out of scope first, in numbered
+   rounds of questions with recommended answers, as begin's `requirements.md` says. (Source, flow
+   step 1; Step 1 of 15 Dec 2026)
 3. The offer comes after that, in words like "This changes the <page>. Shall Iris design it before
    I write the brief?". At the moment of the offer `BRIEF.md` has the outcome, Definition of Done
    and out of scope filled in, and its constraints and build order are not written yet. (DoD 4)
 4. Iris takes over in the same session (no subagent is spawned for her). She says she has loaded
    `ada:standards-accessibility`. She does not ask again who it's for, what done is or what's out
-   of scope. (DoD 2)
+   of scope. Anything she does ask is a design question, in a numbered round with recommended
+   answers. (DoD 2; Step 1 of 15 Dec 2026)
 5. Look first: she screenshots the current page on the **local** site (the host in the address
    bar is the local one, never the live site) at 320, 768 and 1280px, and reports the P32 to P39
    failures she finds, with values, before proposing anything. (DoD 2)

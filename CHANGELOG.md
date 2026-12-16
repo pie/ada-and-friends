@@ -5,6 +5,20 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
+- **Ada pins down requirements by asking in rounds, and plans size units as tracer bullets.** In
+  Direction mode Ada reads the new `requirements.md` (in the `begin` skill) before she writes the
+  Outcome, Definition of Done and Out of scope. She asks every question whose prerequisites are
+  settled, numbered, about 7 at most a round, each with a recommended answer that "yes" accepts.
+  Facts about the code are looked up, not asked: the developer is asked only intent, priorities
+  and trade-offs. No brief is drafted while an assumption is open: each is answered or explicitly
+  accepted, and accepted ones are marked as assumptions in the brief's Decisions. Iris uses the
+  same method for standalone `/ada:design`, and the same round format for her questions within a
+  step. In `ada:planning`, "additive first, callers next, what the customer sees last" is
+  replaced: each unit is a thin vertical slice through every layer it touches, behind a setting
+  that is off until it is whole where it would change what a customer sees or what other projects
+  get. A wide refactor splits as expand / migrate / contract. A unit fits one fresh session when
+  its brief's `Expected review:` is small or medium (up to 45 minutes on `ada-size`); a large one
+  is split.
 - **Ada writes a product's knowledge-base entry after the design check.** In `/ada:begin`, Direct
   Bob, Claudia and Tess, item 3 now runs in order: the `UI not specified:` check first, then the
   knowledge-base entry, then Claudia. If the check sends the work back to design or to Bob, item 3

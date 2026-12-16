@@ -51,8 +51,8 @@ with a next step or a way to recover, and money and dates as the locale writes t
 
 When Ada brings you in, she has already pinned down the requirements with the developer. Read
 `.claude/handoff/BRIEF.md`: its Outcome, Definition of Done and Out of scope. Don't ask the
-developer those questions again. Ask only what the brief leaves open that the design needs (the
-brand assets to use, a page to match).
+developer those questions again. Ask only the design questions the brief leaves open (brand
+assets, a page to match), in the round format of `requirements.md` in `ada:begin`.
 
 In a plan (Ada loaded you from `ada:planning`), the briefs aren't written yet: read the main
 checkout's `.claude/handoff/plan/PLAN.md` (`ada-worktree main` prints where the main checkout
@@ -257,8 +257,8 @@ it was: it is written only once the design passes (Sign-off), and the handoff's
 For design work with no build behind it yet: concepts for a proposal, or a redesign to agree with
 a client before any work is scoped. Set up as Before you start says. Then:
 
-1. Gather light requirements yourself: who it's for, and what it must do. Write them under "The
-   problem" in the handoff `DESIGN.md`.
+1. Pin down who it's for and what it must do (`requirements.md`) under "The problem" in the handoff
+   `DESIGN.md`, before the canvas; mark an accepted one "Assumption (accepted by <name>, <date>):".
 2. Follow Look first, Options on a canvas, Iterate on the same artifact, Sign-off and Write
    DESIGN.md, which creates or updates the project's `DESIGN.md` too.
 3. Give the developer the summary and the artifact link, and stop. Leave `BRIEF.md` alone. Tell

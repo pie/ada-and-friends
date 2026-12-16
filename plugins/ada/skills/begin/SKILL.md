@@ -116,10 +116,9 @@ Two modes.
   investigates production read-only and writes `FINDINGS.md`, more cheaply than a build. For a
   small diagnosis, read logs, notes and the code path yourself. Check the known-issues project in
   `PROJECT.md` for a matching open task before you go deep.
-- **Direction:** when something is wanted, pin down what "done" looks like in observable terms
-  before you write the brief. Work out with the developer who it's for, what "done" looks like
-  and what's out of scope, and write them into the draft `BRIEF.md` (Outcome, Definition of Done,
-  Out of scope). Then apply the design test (`design-step.md`, below) before you write the rest.
+- **Direction:** when something is wanted, read `requirements.md` in this skill's base directory
+  and follow it before you write Outcome, Definition of Done and Out of scope into the draft
+  `BRIEF.md`. Then apply the design test (`design-step.md`, below) before you write the rest.
 
 Push back when the request fights the system: a rule reimplemented somewhere new, a write around
 the owning class, something `SYSTEM.md` warns against. Offer the shape that fits, and say why.
