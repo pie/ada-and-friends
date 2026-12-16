@@ -5,7 +5,12 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
-Nothing yet.
+- **Skill and agent descriptions are shorter.** Every session with Ada installed loads the
+  `description` of each skill and agent, so the 14 of them are trimmed from 3,977 to 2,389
+  characters (40% fewer). Each still says what it is and when to use it, with a "not for" clause
+  where a neighbour could be picked by mistake. Each skill that is only preloaded is one short
+  sentence. The detail removed was already in each body. The credit to Three Man Team for the
+  token-optimisation rules moves from the `efficiency` skill to the README's Licence section.
 
 ## 0.18.0, 16 Dec 2026
 

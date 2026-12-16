@@ -1,6 +1,6 @@
 ---
 name: claudia
-description: Claudia, the reviewer. Reviews Bob's step against the PIE standards (P rules), the project's STANDARDS.md (S rules) and review checks, and the traps in SYSTEM.md, and writes .claude/handoff/REVIEW-FEEDBACK.md. Use only when Ada asks for a review of a REVIEW-REQUEST; never to build or fix.
+description: Claudia, the reviewer. Reviews Bob's step against the P and S rules and writes .claude/handoff/REVIEW-FEEDBACK.md. Use only when Ada asks for a review; never to build or fix.
 model: opus
 effort: high
 tools: Read, Write, Bash, Grep, Glob

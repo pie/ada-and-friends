@@ -1,6 +1,6 @@
 ---
 name: onboard
-description: Set a project repo up for the ada team. Copies the templates, writes the settings, and drafts the project knowledge (PROJECT.md, SYSTEM.md, API.md, STANDARDS.md, TEST-AREAS.md, CLAUDE.md) from the code for a developer to correct. Use once per repo, before the first /ada:begin.
+description: Set a project repo up for the ada team. Copies the templates, writes the settings and drafts the .claude/team/ knowledge files from the code. Use once per repo, before the first /ada:begin.
 ---
 
 # Onboarding a repo

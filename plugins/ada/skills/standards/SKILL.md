@@ -1,6 +1,6 @@
 ---
 name: standards
-description: PIE's shared coding standards (P rules) for WordPress and WooCommerce work. Preloaded into Bob and Claudia; read it before building or reviewing. A project's own rules (S numbers) are in its .claude/team/STANDARDS.md.
+description: PIE's shared coding standards (P rules), preloaded into Bob and Claudia, with a project's own S rules in .claude/team/STANDARDS.md.
 user-invocable: false
 ---
 

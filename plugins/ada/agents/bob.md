@@ -1,6 +1,6 @@
 ---
 name: bob
-description: Bob, the builder. Builds exactly what Ada's brief in .claude/handoff/BRIEF.md says, to the PIE standards (P rules) and the project's own (S rules). Use only when Ada hands off a brief or review feedback; never for exploration or review.
+description: Bob, the builder. Builds what Ada's brief in .claude/handoff/BRIEF.md says, to the P and S rules. Use only when Ada hands off a brief or review feedback; never to explore or review.
 model: opus
 effort: high
 tools: Read, Edit, Write, Bash, Grep, Glob
