@@ -70,9 +70,32 @@ State the scripts read and write, in an onboarded project:
 
 ## What fires when
 
-There are no hooks, cron or webhooks in the plugin: a plugin has no install or update hook
-(`DEVELOPING.md:58`). Everything runs because a skill tells Ada to run a script, or a person runs
-it, or (in this repo only) a push to `main` runs the Release workflow.
+The plugin has two hooks, both for compaction, registered in `hooks/hooks.json` (no change to a
+project's settings). It has no cron or webhooks, and a plugin has no install or update hook
+(`DEVELOPING.md:83`). Everything else runs because a skill tells Ada to run a script, or a person
+runs it, or (in this repo only) a push to `main` runs the Release workflow.
+
+**Around a compaction** (`hooks/hooks.json`; each command is `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<script>"`,
+so a checkout that lost the exec bit, as on Windows, still runs):
+
+- **PreCompact** (`manual` and `auto`) runs `hooks/precompact-snapshot`. In a project with
+  `.claude/handoff/CHECKPOINT.md` (the project is the git top level of `cwd` from the hook's JSON,
+  else `CLAUDE_PROJECT_DIR`: in a worktree step `CLAUDE_PROJECT_DIR` can still be the main checkout)
+  it writes a `## Snapshot before compaction` section at the end
+  of the checkpoint (time, trigger, branch, `git status --short` capped at 20 lines, the handoff
+  files changed since Ada last wrote the checkpoint), replacing any earlier one and putting the
+  checkpoint's modified time back. It prints instructions for the compaction summary on stdout:
+  keep the step, branch, decisions, open questions and next action, and re-read the checkpoint and
+  the brief afterwards.
+- **SessionStart** (`compact`) runs `hooks/session-start-compact`. In a project with
+  `.claude/handoff/` (the git top level of the JSON's `cwd`, or of the current folder when it has
+  none, else `CLAUDE_PROJECT_DIR`) it prints a reminder (stdout, added to Claude's context) to re-read the
+  checkpoint and the brief and bring the checkpoint up to date.
+- Neither blocks anything: both always exit 0. PreCompact prints and writes nothing when the
+  project has no `CHECKPOINT.md`, no git, no Python 3.8+, or unreadable input. SessionStart prints
+  nothing when the project has no `.claude/handoff/`; without Python it takes the current folder
+  as `cwd`.
+  Neither uses `jq`. There is no PostCompact hook: its output doesn't reach the model.
 
 **A step, from `/ada:begin`** (`skills/begin/SKILL.md`, with `checkpoint.md`, `design-step.md`,
 `approval.md`, `knowledge-base.md`, `pr-gate.md` and `requirements.md` beside it, read only when the step needs
