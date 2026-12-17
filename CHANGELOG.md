@@ -5,7 +5,14 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
-Nothing yet.
+- **The checkpoint now survives compaction.** The plugin has its first hooks
+  (`plugins/ada/hooks/hooks.json`). Before a compaction, `CHECKPOINT.md` gets a `Snapshot before
+  compaction` section (the time, the branch, the working tree's status and the handoff files
+  changed since Ada last wrote it), and the compaction summary is told to keep the step, the
+  decisions, the open questions and the next action. After a compaction, Ada is told to re-read the
+  checkpoint and the brief and bring the checkpoint up to date. Both hooks write and print nothing in a
+  project with no `.claude/handoff/`, and neither blocks compaction. Ada now also updates the
+  checkpoint as decisions are made, not only at session end.
 
 ## 0.18.0, 16 Dec 2026
 
