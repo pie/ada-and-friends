@@ -5,6 +5,12 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
+- **Skill and agent descriptions are shorter.** Every session with Ada installed loads the
+  `description` of each skill and agent, so the 14 of them are trimmed from 3,977 to 2,389
+  characters (40% fewer). Each still says what it is and when to use it, with a "not for" clause
+  where a neighbour could be picked by mistake. Each skill that is only preloaded is one short
+  sentence. The detail removed was already in each body. The credit to Three Man Team for the
+  token-optimisation rules moves from the `efficiency` skill to the README's Licence section.
 - **The checkpoint now survives compaction.** The plugin has its first hooks
   (`plugins/ada/hooks/hooks.json`). Before a compaction, `CHECKPOINT.md` gets a `Snapshot before
   compaction` section (the time, the branch, the working tree's status and the handoff files

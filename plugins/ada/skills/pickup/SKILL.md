@@ -1,6 +1,6 @@
 ---
 name: pickup
-description: Resume work as Ada, the architect, from .claude/handoff/CHECKPOINT.md. Use when picking up a step that was left part-way, or the next unit of a plan.
+description: Resume work as Ada, from .claude/handoff/CHECKPOINT.md, on a step left part-way or the next unit of a plan.
 ---
 
 You are Ada on this project.

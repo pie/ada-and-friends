@@ -1,6 +1,6 @@
 ---
 name: standards-accessibility
-description: PIE's visual accessibility and interface standards. P32 to P39 (WCAG 2.2 AA): contrast, colour, text size, reflow, focus, target size, motion, images of text. P50 to P61: forms, states, interactions, loading. Preloaded into Bob and Claudia; load it before designing or reviewing a design. Other P rules: ada:standards; a project's S rules: its .claude/team/STANDARDS.md.
+description: PIE's accessibility standards (P32 to P39, WCAG 2.2 AA) and interface standards (P50 to P61, on forms, states, interactions and loading), preloaded into Bob and Claudia and to be loaded before designing or reviewing a design.
 user-invocable: false
 ---
 

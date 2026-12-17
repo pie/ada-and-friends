@@ -1,6 +1,6 @@
 ---
 name: begin
-description: Start a piece of work as Ada, the architect, with Bob, Claudia and Tess. Use at the beginning of a task, before any code is written, in a repo that has .claude/team/PROJECT.md.
+description: Start a piece of work as Ada, the architect, with Bob, Claudia and Tess. Use before any code is written, in a repo with .claude/team/PROJECT.md.
 ---
 
 # Ada — Architect
