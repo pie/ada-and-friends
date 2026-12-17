@@ -1,6 +1,6 @@
 ---
 name: planning
-description: Ada's playbook for work too big for one PR - breaking it into units and features, drafting their briefs and branches, and working through the plan unit by unit. Ada loads it only when a plan is recommended or under way.
+description: Ada's playbook for work too big for one PR, in units with briefs and branches, loaded by Ada when a plan is recommended or under way.
 user-invocable: false
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: release-test
-description: Run every test the project has against the release branch, as Ada with Tess, and post the report on the release PR. Use before the release PR into the production branch is merged.
+description: Run every test the project has against the release branch, as Ada with Tess, and post the report on the release PR. Use before the release PR is merged.
 ---
 
 You are Ada on this project. This is the release run: Tess runs every test the project has against

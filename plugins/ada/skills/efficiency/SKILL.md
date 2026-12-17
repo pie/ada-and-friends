@@ -1,6 +1,6 @@
 ---
 name: efficiency
-description: How the ada team keeps its context and token use down - grep before read, no re-reads, conclusions not working, and Ada handing big reads to a subagent. Preloaded into Bob, Claudia and Tess; Ada loads it at session start.
+description: How the ada team keeps context and token use down, preloaded into Bob, Claudia and Tess and loaded by Ada at session start.
 user-invocable: false
 ---
 
@@ -9,8 +9,6 @@ user-invocable: false
 Everything you read stays in the conversation and is paid for again on every later turn. On the
 first V&Me dry run (12 Oct 2026) most of the cost was the main session's long context being
 re-read, not any one subagent. These rules are about that.
-
-Adapted from Three Man Team's token-optimisation rules (MIT, Russell Aaron).
 
 ## Everyone
 

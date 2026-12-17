@@ -1,6 +1,6 @@
 ---
 name: standards-tests
-description: PIE's standard on tests (P29), split from the other P rules so Tess can be preloaded with only this. Preloaded into Bob, Claudia and Tess. The other P rules are in ada:standards; a project's own rules (S numbers) are in its .claude/team/STANDARDS.md.
+description: PIE's standard on tests (P29), preloaded into Bob, Claudia and Tess.
 user-invocable: false
 ---
 

@@ -321,10 +321,11 @@ To change the plugin or make a release, see [DEVELOPING.md](DEVELOPING.md).
 
 ## Licence
 
-MIT. The team's structure comes from Three Man Team (MIT, Russell Aaron). Both notices are in
-[LICENSE](LICENSE). How Ada pins down requirements and sizes the units of a plan draws on Matt
-Pocock's skills (mattpocock/skills, MIT); the wording is our own. A project's `DESIGN.md`
-follows Google's [DESIGN.md format](https://github.com/google-labs-code/design.md), the one Stitch uses.
+MIT. The team's structure and the token-optimisation rules in the `efficiency` skill are adapted from
+Three Man Team (MIT, Russell Aaron). Both notices are in [LICENSE](LICENSE). How Ada pins down
+requirements and sizes the units of a plan draws on Matt Pocock's skills (mattpocock/skills, MIT);
+the wording is our own. A project's `DESIGN.md` follows Google's
+[DESIGN.md format](https://github.com/google-labs-code/design.md), the one Stitch uses.
 
 The code-quality standards (P42 to P46) draw on three MIT-licensed sources: Ponytail (minimum
 code and saying what was skipped), Cursor's thermo-nuclear review (restructuring over bolting
