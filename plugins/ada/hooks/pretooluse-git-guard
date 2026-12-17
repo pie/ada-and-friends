@@ -14,9 +14,10 @@
 #         - git commit with -a, --all or a short-flag cluster with a (-am);
 #         - any git commit when the repo's checked-out branch is PROJECT.md's **Branch from:**
 #           branch or its **PR into:** branch (next-release when there is no such line).
-#       Leading NAME=value words, git's global options and heredoc bodies are read past; quoted
-#       text is one word, so echo "git add -A" passes. Aliases, scripts, eval and sh -c strings
-#       are not inspected: this is an accident guard, not a security boundary.
+#       Comments, leading NAME=value words, git's global options and heredoc bodies are read
+#       past; a << in quotes, after a backslash or in a comment opens no heredoc, as in bash.
+#       Quoted text is one word, so echo "git add -A" passes. Aliases, scripts, eval and sh -c
+#       strings are not inspected: this is an accident guard, not a security boundary.
 #   pretooluse-git-guard --decide '<command>' [<branch> <production> <release>]
 #       The same decision for a command string, for tests: every git command counts as in an
 #       onboarded repo, on <branch> with those protected branches. Without them, no branch check.
@@ -92,23 +93,61 @@ PARSE_WARNING = "ada guard: couldn\x27t parse the command, nothing checked"
 INTERNAL_WARNING = "ada guard: internal error, nothing checked"
 
 
+def scan_line(line, quote):
+    """(the quote open at the end of line or None, the first HEREDOC match in line or None, the
+    line without its comment).
+
+    quote is the quote open at the start of the line, or None. As in bash, a comment is a # that
+    starts a word outside quotes and runs to the end of the line, and a << inside quotes, after a
+    backslash or in a comment opens no heredoc.
+    """
+    found = None
+    index = 0
+    while index < len(line):
+        character = line[index]
+        if quote == "\x27":
+            quote = None if character == "\x27" else quote
+        elif character == "\\":
+            index += 1
+        elif quote == "\"":
+            quote = None if character == "\"" else quote
+        elif character in "\"\x27":
+            quote = character
+        elif character == "#" and (index == 0 or line[index - 1] in SEPARATORS + " \t\r"):
+            return quote, found, line[:index]
+        elif found is None and character == "<":
+            found = HEREDOC.match(line, index)
+            if found:
+                index = found.end()
+                continue
+        index += 1
+    return quote, found, line
+
+
 def without_heredocs(command):
-    """The command without line continuations and heredoc bodies."""
+    """The command without line continuations, comments and heredoc bodies, or None when a quote
+    isn\x27t closed.
+
+    Quotes run on across lines. A heredoc body starts on the line after its opener once the quotes
+    are closed, as in bash, and runs to the line that is its delimiter. Each line is kept up to its
+    comment, so the new line after a comment still separates segments.
+    """
     command = command.replace("\\\r\n", "").replace("\\\n", "")
     kept = []
-    ending = None
-    strip_tabs = False
+    quote = None
+    opener = None
+    in_body = False
     for line in command.split("\n"):
-        if ending is not None:
+        if in_body:
             candidate = line.rstrip("\r")
-            if (candidate.lstrip("\t") if strip_tabs else candidate) == ending:
-                ending = None
+            if (candidate.lstrip("\t") if opener.group(1) == "-" else candidate) == opener.group(3):
+                in_body, opener = False, None
             continue
-        kept.append(line)
-        match = HEREDOC.search(line)
-        if match:
-            ending, strip_tabs = match.group(3), match.group(1) == "-"
-    return "\n".join(kept)
+        quote, found, code = scan_line(line, quote)
+        kept.append(code)
+        opener = opener or found
+        in_body = opener is not None and quote is None
+    return None if quote is not None else "\n".join(kept)
 
 
 def segments(command):
@@ -117,9 +156,14 @@ def segments(command):
     A redirection is dropped with the word after it (its target) and a number word just before it
     (its fd). shlex doesn\x27t keep spacing, so echo 2 > f loses its 2 as well.
     """
-    lexer = shlex.shlex(without_heredocs(command), posix=True, punctuation_chars=SEPARATORS)
+    text = without_heredocs(command)
+    if text is None:
+        return None
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=SEPARATORS)
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
+    # without_heredocs has cut the comments; shlex\x27s own would also end a word at a # inside it.
+    lexer.commenters = ""
     parts = [[]]
     target = False
     try:

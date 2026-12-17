@@ -104,7 +104,11 @@ subagents and developers' own chats included, never in a terminal.
 
 - It reads `tool_name`, `tool_input.command` and `cwd` from the hook's JSON. It splits the command
   with Python's `shlex` into segments at `&&`, `||`, `;`, `|`, `&`, `(`, `)` and new lines, after
-  dropping line continuations and heredoc bodies (`without_heredocs`, `segments`). A redirection
+  dropping line continuations, comments and heredoc bodies (`without_heredocs`, `segments`). A
+  comment is a `#` that starts a word outside quotes and runs to the end of its line, so the next
+  line is still a segment; a `#` inside a word is part of it. A `<<` opens a heredoc only outside
+  quotes, backslash escapes and comments (`scan_line`); a quote left
+  open makes the command one it can't parse, so it fails open with a warning. A redirection
   (`>`, `2>&1`, `<<EOF`) is dropped with its target and a number word just before it, so the
   segment quoted in a block message is the command without it.
   In each segment it reads past `NAME=value` words and git's global options; `-C` paths are
