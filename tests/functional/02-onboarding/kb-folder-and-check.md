@@ -24,6 +24,8 @@ becomes `fixed-in-release`.
 The skill's behaviour in a real onboarding (what it asks, what it writes) is the dry run in
 `onboard-asks-kind-and-creates-knowledge-base.md`.
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`), with the change in its working tree. The script runs this checkout's

@@ -9,6 +9,8 @@ spends most of its checks on what it must refuse, and on proving a refusal chang
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 28 Oct 2026 (after the rebase onto PR #39), 0 failed (78 PASS) under bash 5, bash --posix and Docker bash 3.2; both step 3 breaks FAIL; see the PR
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`). The script makes its own scratch repo, `scratch repo` (a path with a

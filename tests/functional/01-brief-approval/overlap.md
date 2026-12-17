@@ -5,6 +5,8 @@
 - Automate as: none (part A is a self-checking shell script with a stub `gh`; part B needs GitHub)
 - Last run: 2026-11-23 (the feature branch with Release 0.16.0 merged in), part A 0 failed (161 PASS) on the host (bash 5.3); part B and Docker not run. Before that: 2026-11-20 on the feature branch, part A 0 failed (156 PASS) on the host (bash 5.3); 10 Nov 2026 on main, part A 0 failed (161 PASS) under bash 5, Docker bash 3.2 and Docker Python 3.8, the released-plugin break printing 10 FAIL, part B 0 failed (real GitHub, this repo); see the PR
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`) with the change in its working tree. The script runs this checkout's

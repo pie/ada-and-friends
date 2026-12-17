@@ -13,6 +13,8 @@ it runs `ada-onboard kb`, and what it writes.
   `kb-folder-and-check.md`, section 9)
 - Last run: 2026-11-09, Anna Werno with Ada: passed (product and site), before Unit B2; not yet run for Unit B2.
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## What this checks
 
 When a developer runs `/ada:onboard`, Ada asks whether the project is a product or a site. Only a

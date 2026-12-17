@@ -5,6 +5,8 @@
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 2026-10-28, Runs 1, 2 and 3 all 0 failed, with section 6b (see the PR)
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`), and Docker. The script builds a stand-in Local install in a scratch

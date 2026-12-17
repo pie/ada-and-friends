@@ -11,6 +11,8 @@ template's Brief approval section gains the areas table. `ada-brief body`, `comp
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 2026-11-23, 50 passed, 0 failed on the host, under bash 3.2 and under Python 3.8 (Docker); both breaks fail as expected; see the PR
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`) with the change in its working tree. Commit `4b20da4` (`TBASE`, on

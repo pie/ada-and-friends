@@ -12,6 +12,8 @@ itself (`"$0" status <base>`), which has the same fault.
 - Automate as: none (the Steps block is a self-checking shell script with a stand-in `gh`)
 - Last run: 2026-12-03, 0 failed (20 PASS) on the host (bash 5.3); see the PR
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`), with the change in its working tree. The script runs this checkout's

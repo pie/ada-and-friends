@@ -15,6 +15,8 @@ additions from step 2's brief (add/release-test-run), which says #76's "never sh
 only for the default `Feature step tests:` line, and gives Tess a release mode that runs a bare
 `presstest run`.
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - Part A: this checkout, with the change in its working tree; `origin/next-release` fetched.

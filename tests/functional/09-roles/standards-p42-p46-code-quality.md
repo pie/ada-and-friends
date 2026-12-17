@@ -16,6 +16,8 @@ Later steps that change the same files (the standards skill, the design skill,
 `standards-accessibility`, the `DESIGN.md` template) fail those regression lines by design, so a
 red line there on a later step is not a Unit A regression.
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - Part A: this checkout (`REPO`), with the change in its working tree; `origin/next-release`
