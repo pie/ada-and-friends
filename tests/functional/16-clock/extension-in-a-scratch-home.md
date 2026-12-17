@@ -5,6 +5,8 @@
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness. Chrome itself is `extension-in-chrome.md`)
 - Last run: 2026-10-29, 256 passed, 0 failed under bash 5.2.21 and bash 3.2.57; Step 3 breaks (a) to (j) each print FAIL; see the PR
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`). The script makes its own scratch `HOME` (a path with a space, no

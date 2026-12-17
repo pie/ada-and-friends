@@ -5,6 +5,8 @@
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 2026-10-28, 224 PASS, 0 FAIL under bash 5.2 and bash 3.2 (see the PR)
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`). The script makes its own scratch repos (paths with spaces), a stand-in

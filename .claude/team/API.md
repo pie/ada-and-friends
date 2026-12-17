@@ -203,13 +203,16 @@ non-zero changing nothing if Unreleased is empty. Run by `release.yml` only.
 ## Hooks (`hooks/`)
 
 `hooks/hooks.json` registers the plugin's hooks; Claude Code runs them, no skill or person calls
-them. Each is `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<script>"`. They never block (always exit 0) and
-print and write nothing in a project with no `.claude/handoff/` (PreCompact: no `CHECKPOINT.md`).
+them. Each is `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<script>"`. The compaction hooks never block
+(always exit 0) and print and write nothing in a project with no `.claude/handoff/` (PreCompact: no
+`CHECKPOINT.md`). The PreToolUse guard blocks with exit 2 and is silent in a repo with no
+`.claude/team/PROJECT.md`.
 
 | Event (matcher) | Script | Does | Output others rely on |
 |---|---|---|---|
 | PreCompact (`manual`, `auto`) | `precompact-snapshot` | Reads `trigger` and `cwd` from the hook JSON on stdin; the project is the git top level of `cwd`, else `CLAUDE_PROJECT_DIR`. With `.claude/handoff/CHECKPOINT.md`, replaces its snapshot section and prints the summary instructions | The heading `## Snapshot before compaction` at the end of `CHECKPOINT.md` (S103, S104; `ada-worktree check` reads the first `Branch:` and `Step:` field lines, so the section has none: its branch line is `- On branch:`); instructions on stdout |
 | SessionStart (`compact`) | `session-start-compact` | Takes `cwd` from the hook JSON on stdin (else the current folder); the project is its git top level, else `CLAUDE_PROJECT_DIR`. With `.claude/handoff/`, prints the re-read reminder | Plain text on stdout, which names the `Snapshot before compaction` section |
+| PreToolUse (`Bash`) | `pretooluse-git-guard` | Enforces P62 (`hooks/pretooluse-git-guard:1-33`; SYSTEM.md, What fires when). Reads `tool_name`, `tool_input.command` and `cwd`; in a repo with `.claude/team/PROJECT.md` (the git top level of `cwd` plus any `git -C` paths) blocks `git add`/`git stage` with `-A`, `--all`, a cluster with `A`, `.`, `./` or `:/`; `git commit` with `-a`, `--all` or a cluster with `a`; and any `git commit` on the `Branch from` or `PR into` branch (read with `ada-plan`'s regexes, `PR into` defaulting to `next-release`). `--decide '<command>' [<branch> <production> <release>]` runs the same decision with fixed facts (every git command counts as onboarded; no branch check without the three), for tests; exit 1 when misused | Exit 2 and ``ada guard (P62): blocked `<segment>` …`` on stderr to block, which Claude Code shows to Claude. Exit 0 otherwise; when it can't decide, one line on stdout, only in an onboarded repo: the hook JSON `{"systemMessage": "ada guard: …"}`, which Claude Code shows to the person (several warnings share the message, a line each; the no-Python text is written by hand in bash). When git fails there (the repo found by walking up to a `.git` entry), the message is `ada guard: git failed in <root>, nothing checked` |
 
 ## Skills (`skills/`)
 

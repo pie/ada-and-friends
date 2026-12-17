@@ -95,6 +95,33 @@ the customer sees or pays.
 **Start a new session when Ada tells you to.** She does this at the end of each stage. Run
 `/ada:pickup` in the new session. A new session uses fewer tokens than a long one.
 
+### What the plugin's hooks do
+
+The plugin runs three hooks of its own. You don't set them up, and they don't change your
+project's settings.
+
+- **Before a compaction**, the hook adds a snapshot to `.claude/handoff/CHECKPOINT.md`: the time,
+  the branch, the working tree's status and the handoff files changed since Ada last wrote it. It
+  tells the summary what to keep. **After a compaction**, Ada is told to re-read the checkpoint
+  and the brief. Neither hook ever blocks, and both do nothing in a repo with no
+  `.claude/handoff/`.
+- **Before each shell command**, a guard checks git commands in an onboarded repo (one with
+  `.claude/team/PROJECT.md`). It blocks `git add -A`, `git add --all`, `git add .`, `git add :/`
+  and `git commit -a`, and any `git commit` on your production or release branch (`Branch from`
+  and `PR into` in `PROJECT.md`). Claude sees a message naming rule P62 and what to do instead:
+  stage the files by name, or commit on the step's branch. This applies to every Claude session,
+  your own chats included. Your own terminal is not affected: if you mean it, run the command
+  there.
+
+The guard is a guard against accidents, not a security boundary. It reads each part of a chained
+command (`&&`, `||`, `;`, `|`, new lines), `git -C <path>` and git's other options, and skips
+heredoc text. It doesn't look inside aliases, scripts, `eval` or `sh -c`. It doesn't follow
+`cd dir && git …` to another repo, or `--git-dir` and `--work-tree`. It doesn't know shortened
+options such as `--al`. It lets `git commit .` and `git commit -- <path>` through, though they
+commit every change to tracked files under the path, as `git commit -a` does. When it can't decide
+(no Python 3.8, git failing, detached HEAD, no `Branch from` line), it lets the command run and
+shows you a message starting `ada guard:`.
+
 ### Several steps at once
 
 Each step gets its own worktree: a separate checkout of the repo, on the step's branch, in

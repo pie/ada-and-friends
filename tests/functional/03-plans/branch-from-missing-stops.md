@@ -15,6 +15,8 @@ reads nothing from it and runs as released. With the line present nothing change
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 10 Nov 2026, 0 failed (87 PASS) under bash 5, Docker bash 3.2 and Docker Python 3.8; the released-plugin break prints 31 FAIL (see the PR)
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`), with `origin/next-release` fetched: the script compares the changed

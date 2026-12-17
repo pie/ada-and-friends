@@ -99,7 +99,7 @@ The PR is the gate. Nothing is merged by this team.
 
 You make the team's commits; Bob and Tess don't commit. Stage files by name, the ones this step
 changed; never `git add -A`, `git add .` or `git commit -a`, which sweep up whatever else is in
-the working tree. The author stays the developer (their own
+the working tree (P62). The author stays the developer (their own
 git identity), so the work is theirs. Each role is credited with a trailer instead of Claude
 Code's default line, which the project's settings switch off:
 

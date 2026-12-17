@@ -70,10 +70,11 @@ State the scripts read and write, in an onboarded project:
 
 ## What fires when
 
-The plugin has two hooks, both for compaction, registered in `hooks/hooks.json` (no change to a
-project's settings). It has no cron or webhooks, and a plugin has no install or update hook
-(`DEVELOPING.md:83`). Everything else runs because a skill tells Ada to run a script, or a person
-runs it, or (in this repo only) a push to `main` runs the Release workflow.
+The plugin has three hooks, registered in `hooks/hooks.json` (no change to a project's settings):
+two for compaction and a guard before each Bash command. It has no cron or webhooks, and a plugin
+has no install or update hook (`DEVELOPING.md:83`). Everything else runs because a skill tells Ada
+to run a script, or a person runs it, or (in this repo only) a push to `main` runs the Release
+workflow.
 
 **Around a compaction** (`hooks/hooks.json`; each command is `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<script>"`,
 so a checkout that lost the exec bit, as on Windows, still runs):
@@ -96,6 +97,42 @@ so a checkout that lost the exec bit, as on Windows, still runs):
   nothing when the project has no `.claude/handoff/`; without Python it takes the current folder
   as `cwd`.
   Neither uses `jq`. There is no PostCompact hook: its output doesn't reach the model.
+
+**Before a Bash command** (`hooks/hooks.json`, PreToolUse, matcher `Bash`, timeout 10 s, so a
+hung guard fails open): `hooks/pretooluse-git-guard` enforces P62 in every Claude session,
+subagents and developers' own chats included, never in a terminal.
+
+- It reads `tool_name`, `tool_input.command` and `cwd` from the hook's JSON. It splits the command
+  with Python's `shlex` into segments at `&&`, `||`, `;`, `|`, `&`, `(`, `)` and new lines, after
+  dropping line continuations, comments and heredoc bodies (`without_heredocs`, `segments`). A
+  comment is a `#` that starts a word outside quotes and runs to the end of its line, so the next
+  line is still a segment; a `#` inside a word is part of it. A `<<` opens a heredoc only outside
+  quotes, backslash escapes and comments (`scan_line`); a quote left
+  open makes the command one it can't parse, so it fails open with a warning. A redirection
+  (`>`, `2>&1`, `<<EOF`) is dropped with its target and a number word just before it, so the
+  segment quoted in a block message is the command without it.
+  In each segment it reads past `NAME=value` words and git's global options; `-C` paths are
+  joined to `cwd` as git joins them (`git_call`).
+- Only `git add`, `git stage` and `git commit` are looked at. The staging rule is `sweeps`; the
+  branch rule reads the checked-out branch (`git symbolic-ref --short -q HEAD`) and `PROJECT.md`'s
+  `Branch from` and `PR into` with `ada-plan`'s regexes (`PR into` defaults to `next-release`).
+  Git runs only for a segment that is one of those, so other commands cost two Python starts (the
+  bash version probe, then the guard): about 73 ms in all.
+- It acts only when the repo's top level (of `cwd` plus the `-C` paths) has
+  `.claude/team/PROJECT.md`; elsewhere it prints nothing and exits 0. When `git rev-parse` fails,
+  the top level is the nearest folder above with a `.git` entry (`onboarded_root`,
+  `root_without_git`).
+- Block: the reason on stderr (``ada guard (P62): blocked `<segment>` …``), exit 2. Claude Code
+  shows it to Claude, and the command doesn't run.
+- Fail open, exit 0 with one line on stdout, the hook JSON `{"systemMessage": "ada guard: …"}`
+  (`warn`), which Claude Code shows to the person; a plain stdout line isn't shown, not even in
+  the transcript view. Several warnings share the one message, a line each. The cases: unreadable
+  input or a non-Bash payload, a command `shlex` can't parse, no Python 3.8+ (checked from the
+  current folder in bash), git failing (`ada guard: git failed in <root>, nothing checked`), a
+  detached HEAD or no `Branch from` line (commits only; the staging rule still runs), or an
+  internal error. Each is printed only in an onboarded repo.
+- `--decide '<command>' [<branch> <production> <release>]` runs the same decision with fixed
+  facts, for tests.
 
 **A step, from `/ada:begin`** (`skills/begin/SKILL.md`, with `checkpoint.md`, `design-step.md`,
 `approval.md`, `knowledge-base.md`, `pr-gate.md` and `requirements.md` beside it, read only when the step needs
@@ -714,6 +751,8 @@ How it works:
   from. `ada-brief` runs `"$here/ada-worktree"` and `"$here/ada-brief"`, and `ada-onboard check`
   runs `"$here/ada-brief"` (`bin/ada-onboard:408-409`, `:435`), never `$0`.
 - Exit code 2 is every script's usage or precondition failure (`die`, e.g. `bin/ada-brief:203`).
+  The exception is `hooks/pretooluse-git-guard`: there exit 2 means "block the command", Claude
+  Code's convention for a PreToolUse hook, and a misused `--decide` exits 1.
 - On Linux, WP-CLI on a Local site fails with "Error establishing a database connection": with
   `DB_HOST 'localhost'`, PHP's mysqli uses a Unix socket, and the system PHP looks in its default
   place, while Local's MySQL listens at `~/.config/Local/run/<site ID>/mysql/mysqld.sock`.

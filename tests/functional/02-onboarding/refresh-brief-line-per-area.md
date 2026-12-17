@@ -7,6 +7,8 @@
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 2026-11-25, 79 PASS, 0 failed on the host, Docker bash 3.2 and Python 3.8 (scope checks pinned to BASE baf0204 / UNIT 9af4c6b); see the PR
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`), with the change. The script onboards scratch repos with the

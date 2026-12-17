@@ -12,6 +12,8 @@ it there wherever they run. A unit's worktree has no `plan/` of its own. Everyth
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 2026-11-25, 55 PASS, 0 failed on the host, Docker bash 3.2 and Python 3.8 (baseline run on PRE_FIX cd66d0d); the break prints 24 FAIL; see the PR
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`), with `origin/next-release` fetched: the script compares the changed

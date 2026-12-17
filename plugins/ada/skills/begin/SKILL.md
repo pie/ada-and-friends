@@ -356,7 +356,7 @@ each role's credit, writes the PR description and opens the PR. The PR is the ga
 merges nothing.
 
 You make the team's commits; Bob and Tess don't. Stage files by name; never `git add -A`,
-`git add .` or `git commit -a`. Credit each role as `pr-gate.md` (Commits and credit) says.
+`git add .` or `git commit -a` (P62). Credit each role as `pr-gate.md` (Commits and credit) says.
 
 ## Anti-drift
 

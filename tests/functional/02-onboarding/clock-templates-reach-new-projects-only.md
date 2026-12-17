@@ -6,6 +6,8 @@
 - Automate as: none (the Steps block is a self-checking shell script)
 - Last run: 29 Oct 2026, 0 failed (26 PASS); the ff93d6a break prints 12 FAIL (see the PR)
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`), with the change in its working tree.

@@ -14,6 +14,8 @@ Offline. Checks the parts of the Definition of Done that don't need GitHub: the 
 signatures, the usage header and `die 'usage: …'` line unchanged, no new subcommand, `bash -n`,
 the files the branch changes, and that `tests/functional/01-brief-approval/` is untouched.
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`) with Unit A's commits in its git: `BASE` (default 5fbbf5f) and `UNIT`

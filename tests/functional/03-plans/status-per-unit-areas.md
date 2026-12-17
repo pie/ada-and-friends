@@ -13,6 +13,8 @@ waiting or changes-requested brief is waiting on.
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 2026-12-03: 121 PASS, 0 failed on the host (bash 5.3), Docker bash 3.2 and Python 3.8; without the `status` stderr line in `ada-plan`, section 10's stderr check FAILs (1 failed); On GitHub not run; see the PR
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`) and the base branch's plugin before Unit F, commit `c79ff45` (`BASE`),

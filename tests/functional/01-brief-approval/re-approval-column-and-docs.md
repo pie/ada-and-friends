@@ -6,6 +6,8 @@
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 2026-11-25, 59 PASS, 0 failed on the host, Docker bash 3.2 and Python 3.8 (Areas and Author allowed as new header fields); see the PR
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`) with the change in its working tree, and `origin/next-release` fetched:

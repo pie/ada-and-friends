@@ -5,6 +5,8 @@
 - Automate as: none (part A is a self-checking shell script; part B is a dry run for a person)
 - Last run: 29 Oct 2026, part A 0 failed (9 PASS); part B run headless, as expected (stopped at the not-onboarded gate), see the PR
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - Part A: this checkout, with the change in its working tree.

@@ -5,6 +5,14 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
+- **Claude can't sweep the working tree into a commit, or commit on a protected branch.** A new
+  rule, P62: stage files by name, and commit only on a step's branch. The plugin's new PreToolUse
+  hook (`hooks/pretooluse-git-guard`) enforces it in every Claude session in an onboarded repo,
+  developers' own chats included. It blocks `git add -A`, `--all`, `.`, `:/` and `git commit -a`,
+  and any `git commit` on the `Branch from` or `PR into` branch, with a message naming P62 and
+  what to do instead. A developer's own terminal is not affected. Repos without
+  `.claude/team/PROJECT.md` see nothing. When the hook can't decide, it lets the command run and
+  shows you an `ada guard:` message. The README lists what it does and doesn't inspect.
 - **Skill and agent descriptions are shorter.** Every session with Ada installed loads the
   `description` of each skill and agent, so the 14 of them are trimmed from 3,977 to 2,389
   characters (40% fewer). Each still says what it is and when to use it, with a "not for" clause

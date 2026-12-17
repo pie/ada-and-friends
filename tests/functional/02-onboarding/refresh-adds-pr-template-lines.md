@@ -8,6 +8,8 @@
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 24 Nov 2026, 0 failed (bash 5.x local; bash 3.2 in Docker not run this time) (see the PR)
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`). The script onboards scratch repos twice over, with the `ada-onboard` of

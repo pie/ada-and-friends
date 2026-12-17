@@ -12,6 +12,8 @@ before.
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 2026-12-03, 148 PASS, 0 failed on the host (case 14 commits its CRLF PROJECT.md before submit); see the PR
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`) with the change in its working tree, and the base commit `b1d68d8`

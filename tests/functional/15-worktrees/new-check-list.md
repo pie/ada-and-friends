@@ -10,6 +10,8 @@ it sits on; `list` shows each worktree and its step. Several steps at once share
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 28 Oct 2026 (after the rebase onto PR #39), 0 failed (107 PASS) under bash 5, bash --posix, Docker bash 3.2 and Docker Python 3.8; the three step 3 breaks fail as they should (see the PR)
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`). Nothing else from it is used: the script makes its own scratch repo,
