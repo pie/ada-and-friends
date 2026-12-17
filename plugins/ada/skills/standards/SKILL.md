@@ -144,6 +144,18 @@ who already knew to look.
 
 **P21. One concern per PR**, so each can be reviewed and reverted separately.
 
+**P62. Stage files by name, and commit only on a step's branch.** Stage the files the step changed,
+by name. Never `git add -A`, `git add --all`, `git add .` or `git add :/`, and never `git commit -a`
+(`-am`). `git add -u` is allowed. Never commit on the production branch or the release branch
+(`PROJECT.md`'s `Branch from` and `PR into`).
+
+- The `ada` plugin's PreToolUse hook (`hooks/pretooluse-git-guard`) blocks these in every Claude
+  session in an onboarded repo, with a message naming P62. A developer's own terminal is not
+  affected.
+
+Why: a sweeping add commits whatever else is in the working tree, such as another step's files,
+local settings or a secret. A commit on the production or release branch skips the PR.
+
 **P23. Shared assets and constants live at theme level.** A feature module may use theme-level code;
 nothing outside a module may depend on the module, so it can be switched off or moved without
 breaking other pages.
