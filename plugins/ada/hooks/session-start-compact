@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# session-start-compact: the SessionStart hook (hooks/hooks.json, matcher compact).
+#
+# Runs when a session starts after compaction. Reads the hook's JSON from stdin (only "cwd"; the
+# current folder when it has none or can't be read). When the project has .claude/handoff/ (the
+# project is the git top level of that folder, else CLAUDE_PROJECT_DIR; in a git worktree, that
+# worktree's own), prints a reminder on stdout, which Claude Code adds to the context. Prints and
+# writes nothing otherwise. It never blocks: it always exits 0.
+# Departs from the shared script shape (S102) on purpose: no die, no exit 2, stderr discarded.
+set -euo pipefail
+exec 2>/dev/null
+trap 'exit 0' EXIT
+
+# Python 3.8+: python3 on Mac and Linux; python or py -3 on Windows (Git Bash). Without it, the
+# current folder is used.
+PY=()
+for c in python3 python 'py -3'; do
+	read -ra try <<<"$c"
+	if "${try[@]}" -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then
+		PY=("${try[@]}"); break
+	fi
+done
+
+cwd=$(pwd)
+if [ ${#PY[@]} -gt 0 ]; then
+	# One line: the "cwd" of the input, empty when there is none or it isn't a plain string.
+	from_input=$(cat | "${PY[@]}" -I -c '
+import json, sys
+try:
+    cwd = json.loads(sys.stdin.buffer.read().decode("utf-8"))["cwd"]
+except Exception:
+    cwd = ""
+if not isinstance(cwd, str) or "\n" in cwd or "\r" in cwd:
+    cwd = ""
+sys.stdout.buffer.write(cwd.encode("utf-8"))
+' | tr -d '\r') || from_input=''
+	[ -z "$from_input" ] || cwd=$from_input
+fi
+
+# CLAUDE_PROJECT_DIR can stay the main checkout while the session works in a worktree, so the
+# session's folder comes first.
+root=$(git -C "$cwd" rev-parse --show-toplevel) || root=${CLAUDE_PROJECT_DIR:-$cwd}
+[ -d "$root/.claude/handoff" ] || exit 0
+
+cat <<'TEXT'
+The context was just compacted. Before going on:
+- re-read .claude/handoff/CHECKPOINT.md and the brief (.claude/handoff/BRIEF.md);
+- bring the checkpoint up to date from what the summary kept;
+- the "Snapshot before compaction" section of the checkpoint shows the state before compaction.
+TEXT

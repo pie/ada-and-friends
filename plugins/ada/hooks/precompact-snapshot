@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# precompact-snapshot: the PreCompact hook (hooks/hooks.json, matchers manual and auto).
+#
+# Reads the hook's JSON from stdin (only "trigger" and "cwd"). When the project has
+# .claude/handoff/CHECKPOINT.md (the project is the git top level of "cwd", else
+# CLAUDE_PROJECT_DIR; in a git worktree, that worktree's own checkpoint):
+#   - writes a "## Snapshot before compaction" section at the end of CHECKPOINT.md: the time, the
+#     trigger, the branch, `git status --short` (the first 20 lines and a count of the rest) and
+#     the handoff files changed since Ada last wrote the checkpoint. It replaces any earlier
+#     snapshot section. The checkpoint's modified time is put back afterwards, so the hook's own
+#     write doesn't count as Ada's.
+#   - prints, on stdout, instructions for the compaction summary (Claude Code passes a PreCompact
+#     hook's stdout to the summary as instructions).
+# Writes and prints nothing when there is no checkpoint, no git, no Python, unreadable input or a
+# failed write. It never blocks compaction: it always exits 0, never 2.
+# Departs from the shared script shape (S102) on purpose: no die, no exit 2, stderr discarded.
+set -euo pipefail
+exec 2>/dev/null
+
+HEADING='## Snapshot before compaction'
+LIST_MAX=20
+
+tmp=''
+ref=''
+trap 'rm -f "$tmp" "$ref"; exit 0' EXIT
+
+# Python 3.8+: python3 on Mac and Linux; python or py -3 on Windows (Git Bash).
+PY=()
+for c in python3 python 'py -3'; do
+	read -ra try <<<"$c"
+	if "${try[@]}" -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then
+		PY=("${try[@]}"); break
+	fi
+done
+[ ${#PY[@]} -gt 0 ] || exit 0
+py() { "${PY[@]}" "$@" | tr -d '\r'; }
+
+input=$(cat)
+# Two lines: the trigger, then the working folder (empty when the input has none).
+parsed=$(printf '%s' "$input" | py -I -c '
+import json, sys
+try:
+    data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    trigger, cwd = data["trigger"], data.get("cwd", "")
+except Exception:
+    sys.exit(1)
+if trigger not in ("manual", "auto") or not isinstance(cwd, str) or "\n" in cwd or "\r" in cwd:
+    sys.exit(1)
+sys.stdout.buffer.write((trigger + "\n" + cwd + "\n").encode("utf-8"))
+')
+trigger=$(printf '%s\n' "$parsed" | sed -n 1p)
+cwd=$(printf '%s\n' "$parsed" | sed -n 2p)
+
+# CLAUDE_PROJECT_DIR can stay the main checkout while the session works in a worktree, so "cwd"
+# comes first.
+root=''
+[ -z "$cwd" ] || root=$(git -C "$cwd" rev-parse --show-toplevel) || root=''
+[ -n "$root" ] || root=$(cd "$CLAUDE_PROJECT_DIR" && git rev-parse --show-toplevel)
+cd "$root"
+handoff=.claude/handoff
+file=$handoff/CHECKPOINT.md
+[ -f "$file" ] || exit 0
+
+# The reference for "changed since the checkpoint was written", and for putting its time back.
+ref=$(mktemp)
+touch -r "$file" "$ref"
+
+if grep -Eq '^- Written:[[:space:]]*$' "$file"; then
+	bare=1
+	changed='checkpoint not written yet this step'
+else
+	bare=0
+	changed=$(find "$handoff" -maxdepth 1 -type f -name '*.md' -newer "$ref" | sed 's|.*/||' | sort |
+		awk '{ s = s (NR > 1 ? ", " : "") $0 } END { print s }')
+	[ -n "$changed" ] || changed=none
+fi
+
+branch=$(git symbolic-ref --short -q HEAD || true)
+[ -n "$branch" ] || branch="detached at $(git rev-parse --short HEAD)"
+status=$(git --no-optional-locks status --short)
+now=$(date '+%Y-%m-%d %H:%M')
+
+# The snapshot section, with its blank line before. Its lines never start "Branch:" or "Step:":
+# ada-worktree check reads the first such field line of the checkpoint.
+snapshot() {
+	printf '\n%s\n\n' "$HEADING"
+	printf 'Written by the PreCompact hook, not by Ada. Replaced at each compaction.\n\n'
+	printf -- '- Time: %s\n' "$now"
+	printf -- '- Trigger: %s\n' "$trigger"
+	printf -- '- On branch: %s\n' "$branch"
+	printf -- '- Handoff files changed since the checkpoint was written: %s\n' "$changed"
+	if [ -z "$status" ]; then
+		printf -- '- Git status: clean\n'
+	else
+		printf -- '- Git status (`git status --short`):\n\n```\n'
+		printf '%s\n' "$status" | awk -v max="$LIST_MAX" 'NR <= max'
+		printf '```\n'
+		total=$(printf '%s\n' "$status" | awk 'END { print NR }')
+		[ "$total" -le "$LIST_MAX" ] || printf '\n... and %s more not listed\n' "$((total - LIST_MAX))"
+	fi
+}
+
+# The new checkpoint is built in a temporary file beside the old one, which takes the old one's
+# mode, and moved over it, so a write that fails part-way leaves the old checkpoint whole.
+new=$(mktemp "$handoff/.CHECKPOINT.XXXXXX")
+tmp=$new
+cp -p "$file" "$new"
+{
+	# The checkpoint without any earlier snapshot section (up to the next heading), and without
+	# blank lines at the end, so the file doesn't grow by a blank line at each run.
+	awk -v heading="$HEADING" '
+		{ l = $0; sub(/\r$/, "", l) }
+		l ~ /^##? / {
+			skipping = (substr(l, 1, length(heading)) == heading &&
+				substr(l, length(heading) + 1) ~ /^[ \t]*$/)
+		}
+		skipping { next }
+		l ~ /^[ \t]*$/ { blank[nb++] = $0; next }
+		{ for (i = 0; i < nb; i++) print blank[i]; nb = 0; print $0 }
+	' "$file"
+	if head -n 1 "$file" | grep -q $'\r'; then
+		snapshot | awk '{ printf "%s\r\n", $0 }'
+	else
+		snapshot
+	fi
+} >"$new"
+mv -f "$new" "$file"
+touch -r "$ref" "$file"
+
+cat <<'TEXT'
+When writing the summary, keep:
+- the step and the branch it is on;
+- the decisions made and the questions still open since the checkpoint was written;
+- the next action.
+The record of the step is .claude/handoff/CHECKPOINT.md and .claude/handoff/BRIEF.md. Say in the
+summary that both must be re-read after compaction.
+TEXT
+if [ "$bare" = 1 ]; then
+	echo 'The checkpoint has not been written yet this step, so also keep everything decided so far.'
+fi

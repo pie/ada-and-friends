@@ -200,6 +200,17 @@ The manifest's `"version": "1"` is fixed: it doesn't follow the plugin's version
 `plugin.json`'s version, moves CHANGELOG Unreleased under the version, writes the notes; exits
 non-zero changing nothing if Unreleased is empty. Run by `release.yml` only.
 
+## Hooks (`hooks/`)
+
+`hooks/hooks.json` registers the plugin's hooks; Claude Code runs them, no skill or person calls
+them. Each is `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<script>"`. They never block (always exit 0) and
+print and write nothing in a project with no `.claude/handoff/` (PreCompact: no `CHECKPOINT.md`).
+
+| Event (matcher) | Script | Does | Output others rely on |
+|---|---|---|---|
+| PreCompact (`manual`, `auto`) | `precompact-snapshot` | Reads `trigger` and `cwd` from the hook JSON on stdin; the project is the git top level of `cwd`, else `CLAUDE_PROJECT_DIR`. With `.claude/handoff/CHECKPOINT.md`, replaces its snapshot section and prints the summary instructions | The heading `## Snapshot before compaction` at the end of `CHECKPOINT.md` (S103, S104; `ada-worktree check` reads the first `Branch:` and `Step:` field lines, so the section has none: its branch line is `- On branch:`); instructions on stdout |
+| SessionStart (`compact`) | `session-start-compact` | Takes `cwd` from the hook JSON on stdin (else the current folder); the project is its git top level, else `CLAUDE_PROJECT_DIR`. With `.claude/handoff/`, prints the re-read reminder | Plain text on stdout, which names the `Snapshot before compaction` section |
+
 ## Skills (`skills/`)
 
 | Name | Invoked as | For |

@@ -373,7 +373,8 @@ Write `.claude/handoff/CHECKPOINT.md` at the end of every session, whether or no
 finished: where we stopped, what was decided, what is open, and a one-line resume prompt
 (`/ada:pickup`). Fill its `Branch:` with the branch name alone, no backticks, and `Worktree:`
 with the checkout's path: `ada-worktree check` compares the branch with the one checked out.
-The next session reads it first.
+The next session reads it first. Also update it as soon as a decision is made, not only at
+session end: compaction can come at any time.
 
 **End the session at each phase break**: once the brief
 is agreed (and approved, if it needs approval), and once Claudia and Tess both say
