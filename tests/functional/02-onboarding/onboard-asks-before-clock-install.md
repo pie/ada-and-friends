@@ -10,6 +10,8 @@ The script side of this (which setup, which lines, never overwriting) is
 `clock-subcommand-writes-local-env.md`. This script checks what only the skill decides: whether
 it runs `ada-onboard clock` at all, and what it asks.
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - Part A: this checkout, with the change in its working tree.

@@ -12,7 +12,7 @@ stdin, in scratch repos. The live `/compact` session is the dry run in
   (the CHECKPOINT template); 12 Platforms (bash 3.2, Python 3.8, a path with a space, CRLF)
 - Asana: https://app.asana.com/1/100438094841948/project/100438094841951/task/1219916804940817
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
-- Last run: 16 Dec 2026, passed in full locally and under bash 3.2 and Python 3.8 (see the PR)
+- Last run: 17 Dec 2026, 192 PASS, 0 failed locally (see the PR)
 
 ## Precondition
 
@@ -194,8 +194,9 @@ for ev, entries in data["hooks"].items():
             print("%s\t%s\t%s\t%s" % (ev, flags, c, script))
 PY
 t "hooks.json exists, is JSON, and has a top-level \"hooks\" object" test $? = 0
-t "hooks.json registers exactly PreCompact and SessionStart (no PostCompact)" \
-  eq "$(cut -f1 "$W/hooks.tsv" | sort -u | tr '\n' ' ')" "PreCompact SessionStart "
+# PreToolUse is the guard's (P62, tests/functional/18-guard-hook/), checked there.
+t "hooks.json registers PreCompact and SessionStart, and no PostCompact" \
+  sh -c 'cut -f1 "$1" | grep -qx PreCompact && cut -f1 "$1" | grep -qx SessionStart && ! cut -f1 "$1" | grep -qx PostCompact' _ "$W/hooks.tsv"
 t "every hook is a command hook" not grep -Eq "${TAB}(NOTCOMMAND|BADENTRIES)${TAB}" "$W/hooks.tsv"
 t "a PreCompact hook runs for trigger manual" sh -c 'awk -F"\t" "\$1==\"PreCompact\"" "$1" | cut -f2 | grep -Eq "(^|,)manual(,|$)"' _ "$W/hooks.tsv"
 t "a PreCompact hook runs for trigger auto" sh -c 'awk -F"\t" "\$1==\"PreCompact\"" "$1" | cut -f2 | grep -Eq "(^|,)auto(,|$)"' _ "$W/hooks.tsv"

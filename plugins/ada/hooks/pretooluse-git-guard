@@ -1,0 +1,434 @@
+#!/usr/bin/env bash
+# pretooluse-git-guard: the PreToolUse hook (hooks/hooks.json, matcher Bash). Enforces P62: stage
+# files by name, and commit only on a step's branch.
+#
+# Usage:
+#   pretooluse-git-guard
+#       The hook. Reads the PreToolUse JSON on stdin ("tool_name", "tool_input.command", "cwd").
+#       Acts only on a git command whose repo (the git top level of "cwd", joined with each
+#       "git -C <path>" as git does) has .claude/team/PROJECT.md; anywhere else it is silent.
+#       Redirections (>, 2>&1, <<EOF and the like) are dropped with their targets. Blocks, in any
+#       segment of the command (split at &&, ||, ;, |, &, (, ) and newlines):
+#         - git add (or git stage) with -A, --all, a short-flag cluster with A, or the pathspec
+#           ., ./ or :/; git add -u passes;
+#         - git commit with -a, --all or a short-flag cluster with a (-am);
+#         - any git commit when the repo's checked-out branch is PROJECT.md's **Branch from:**
+#           branch or its **PR into:** branch (next-release when there is no such line).
+#       Comments, leading NAME=value words, git's global options and heredoc bodies are read
+#       past; a << in quotes, after a backslash or in a comment opens no heredoc, as in bash.
+#       Quoted text is one word, so echo "git add -A" passes. Aliases, scripts, eval and sh -c
+#       strings are not inspected: this is an accident guard, not a security boundary.
+#   pretooluse-git-guard --decide '<command>' [<branch> <production> <release>]
+#       The same decision for a command string, for tests: every git command counts as in an
+#       onboarded repo, on <branch> with those protected branches. Without them, no branch check.
+#
+# Exit 2 with the reason (naming P62 and the blocked segment) on stderr: blocked. This is Claude
+# Code's "block" convention, not the usage error of the bin/ scripts. Exit 0 otherwise. When it
+# can't decide (unreadable input, a command it can't parse, no Python 3.8+, git failing, detached
+# HEAD, no **Branch from:** line, an internal error) it lets the command through and prints one
+# line on stdout, Claude Code's hook JSON {"systemMessage": "ada guard: ..."}, which Claude Code
+# shows to the person (a plain stdout line isn't shown). Several warnings share the one message, a
+# line each. The staging check still runs when only the branch facts are missing. Exit 1: --decide
+# used wrongly.
+# Departs from the shared script shape (S102) on purpose: no die, no cd, exit 2 means block.
+set -euo pipefail
+
+# Python 3.8+: python3 on Mac and Linux; python or py -3 on Windows (Git Bash).
+PY=()
+for c in python3 python 'py -3'; do
+	read -ra try <<<"$c"
+	if "${try[@]}" -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then
+		PY=("${try[@]}"); break
+	fi
+done
+if [ ${#PY[@]} -eq 0 ]; then
+	if [ $# -gt 0 ]; then
+		echo 'pretooluse-git-guard: Python 3.8 or later is needed (as python3, python or py -3)' >&2
+		exit 1
+	fi
+	root=$(git rev-parse --show-toplevel 2>/dev/null) || root=''
+	if [ -n "$root" ] && [ -f "$root/.claude/team/PROJECT.md" ]; then
+		echo '{"systemMessage": "ada guard: Python 3.8 or later not found, nothing checked"}'
+	fi
+	exit 0
+fi
+
+# The program is passed with -c, so stdin stays free for the hook JSON. It is single-quoted, so it
+# holds no single quote (\x27 in its regex). Its backticks are Python text, not expansions.
+# shellcheck disable=SC2016
+GUARD='
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+
+SEPARATORS = ";&|()<>\n"
+# A redirection operator: shlex returns it as one token of SEPARATORS (>, >>, 2>&1 gives >&).
+REDIRECTION = re.compile(r"[<>&]*[<>][<>&]*")
+FD = re.compile(r"[0-9]+")
+HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*\\?([\"\x27]?)([A-Za-z0-9_.-]+)\2")
+ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
+# git global options that take the next word as their value.
+GIT_VALUE_OPTIONS = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix")
+ADD_COMMANDS = ("add", "stage")
+ADD_PATHSPECS = (".", "./", ":/")
+# git commit short options whose value is the rest of the cluster, or the next word.
+COMMIT_VALUE_LETTERS = "mFCct"
+# git commit short options whose optional value can only be the rest of the cluster.
+COMMIT_OPTIONAL_LETTERS = "Su"
+COMMIT_VALUE_OPTIONS = (
+    "--message", "--file", "--reuse-message", "--reedit-message", "--template", "--author",
+    "--date", "--fixup", "--squash", "--cleanup", "--trailer", "--pathspec-from-file",
+)
+# Read as ada-plan and ada-brief read them.
+BRANCH_FROM = re.compile(r"\*\*Branch from:\*\*\s*`([^`]+)`")
+PR_INTO = re.compile(r"\*\*PR into:\*\*\s*`([^`]+)`")
+RELEASE_DEFAULT = "next-release"
+
+TERMINAL = "If you mean it, run it yourself in your terminal: this guard stops Claude sessions only."
+INPUT_WARNING = "ada guard: couldn\x27t read the hook input, nothing checked"
+PARSE_WARNING = "ada guard: couldn\x27t parse the command, nothing checked"
+INTERNAL_WARNING = "ada guard: internal error, nothing checked"
+
+
+def scan_line(line, quote):
+    """(the quote open at the end of line or None, the first HEREDOC match in line or None, the
+    line without its comment).
+
+    quote is the quote open at the start of the line, or None. As in bash, a comment is a # that
+    starts a word outside quotes and runs to the end of the line, and a << inside quotes, after a
+    backslash or in a comment opens no heredoc.
+    """
+    found = None
+    index = 0
+    while index < len(line):
+        character = line[index]
+        if quote == "\x27":
+            quote = None if character == "\x27" else quote
+        elif character == "\\":
+            index += 1
+        elif quote == "\"":
+            quote = None if character == "\"" else quote
+        elif character in "\"\x27":
+            quote = character
+        elif character == "#" and (index == 0 or line[index - 1] in SEPARATORS + " \t\r"):
+            return quote, found, line[:index]
+        elif found is None and character == "<":
+            found = HEREDOC.match(line, index)
+            if found:
+                index = found.end()
+                continue
+        index += 1
+    return quote, found, line
+
+
+def without_heredocs(command):
+    """The command without line continuations, comments and heredoc bodies, or None when a quote
+    isn\x27t closed.
+
+    Quotes run on across lines. A heredoc body starts on the line after its opener once the quotes
+    are closed, as in bash, and runs to the line that is its delimiter. Each line is kept up to its
+    comment, so the new line after a comment still separates segments.
+    """
+    command = command.replace("\\\r\n", "").replace("\\\n", "")
+    kept = []
+    quote = None
+    opener = None
+    in_body = False
+    for line in command.split("\n"):
+        if in_body:
+            candidate = line.rstrip("\r")
+            if (candidate.lstrip("\t") if opener.group(1) == "-" else candidate) == opener.group(3):
+                in_body, opener = False, None
+            continue
+        quote, found, code = scan_line(line, quote)
+        kept.append(code)
+        opener = opener or found
+        in_body = opener is not None and quote is None
+    return None if quote is not None else "\n".join(kept)
+
+
+def segments(command):
+    """The command as a list of word lists, one per segment, or None when it can\x27t be parsed.
+
+    A redirection is dropped with the word after it (its target) and a number word just before it
+    (its fd). shlex doesn\x27t keep spacing, so echo 2 > f loses its 2 as well.
+    """
+    text = without_heredocs(command)
+    if text is None:
+        return None
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=SEPARATORS)
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    # without_heredocs has cut the comments; shlex\x27s own would also end a word at a # inside it.
+    lexer.commenters = ""
+    parts = [[]]
+    target = False
+    try:
+        for token in lexer:
+            if REDIRECTION.fullmatch(token):
+                if parts[-1] and FD.fullmatch(parts[-1][-1]):
+                    parts[-1].pop()
+                target = True
+            elif all(character in SEPARATORS for character in token):
+                parts.append([])
+                target = False
+            elif target:
+                target = False
+            else:
+                parts[-1].append(token)
+    except ValueError:
+        return None
+    return [words for words in parts if words]
+
+
+def git_call(words):
+    """(the -C paths, the subcommand, its arguments) when the words run git, else None."""
+    index = 0
+    while index < len(words) and ASSIGNMENT.match(words[index]):
+        index += 1
+    if index == len(words) or os.path.basename(words[index]) not in ("git", "git.exe"):
+        return None
+    paths = []
+    index += 1
+    while index < len(words) and words[index].startswith("-"):
+        if words[index] in GIT_VALUE_OPTIONS:
+            if words[index] == "-C" and index + 1 < len(words):
+                paths.append(os.path.expanduser(words[index + 1]))
+            index += 2
+        else:
+            index += 1
+    if index >= len(words):
+        return None
+    return paths, words[index], words[index + 1:]
+
+
+def is_short_cluster(word):
+    return word.startswith("-") and not word.startswith("--")
+
+
+def sweeps(subcommand, args):
+    """Whether a git add or git commit stages everything rather than files by name."""
+    if subcommand in ADD_COMMANDS:
+        options = True
+        for word in args:
+            if options and word == "--":
+                options = False
+            elif word in ADD_PATHSPECS:
+                return True
+            elif options and (word == "--all" or (is_short_cluster(word) and "A" in word)):
+                return True
+        return False
+    if subcommand != "commit":
+        return False
+    index = 0
+    while index < len(args):
+        word = args[index]
+        index += 1
+        if word == "--":
+            return False
+        if word == "--all":
+            return True
+        if word in COMMIT_VALUE_OPTIONS:
+            index += 1
+        elif is_short_cluster(word):
+            for position in range(1, len(word)):
+                letter = word[position]
+                if letter == "a":
+                    return True
+                if letter in COMMIT_VALUE_LETTERS:
+                    if position == len(word) - 1:
+                        index += 1
+                    break
+                if letter in COMMIT_OPTIONAL_LETTERS:
+                    break
+    return False
+
+
+def staging_message(shown):
+    return (
+        "ada guard (P62): blocked `" + shown + "`: it stages everything in the working tree. "
+        "Stage the files by name instead (git add <file> ...), then commit. " + TERMINAL
+    )
+
+
+def branch_message(shown, branch, kind):
+    return (
+        "ada guard (P62): blocked `" + shown + "` on " + branch + ", the " + kind + ". "
+        "Commit on the step\x27s branch instead. " + TERMINAL
+    )
+
+
+def decide(command, cwd, ours, branch_facts):
+    """(the block message or None, the warnings) for a command run in cwd.
+
+    ours(folder) is (the repo root or None, a warning or None), as onboarded_root returns.
+    branch_facts(root) is (branch, {protected branch: description}, warning or None).
+    """
+    parts = segments(command)
+    if parts is None:
+        return None, [PARSE_WARNING] if ours(cwd) != (None, None) else []
+    warnings = []
+    for words in parts:
+        call = git_call(words)
+        if call is None:
+            continue
+        paths, subcommand, args = call
+        sweeping = sweeps(subcommand, args)
+        if not sweeping and subcommand != "commit":
+            continue
+        folder = cwd
+        for path in paths:
+            folder = os.path.join(folder, path)
+        root, warning = ours(folder)
+        if warning is not None:
+            warnings.append(warning)
+        if root is None:
+            continue
+        shown = shlex.join(words)
+        if sweeping:
+            return staging_message(shown), warnings
+        branch, protected, warning = branch_facts(root)
+        if warning is not None:
+            warnings.append(warning)
+        elif branch in protected:
+            return branch_message(shown, branch, protected[branch]), warnings
+    return None, warnings
+
+
+def run_git(folder, *args):
+    """git -C folder <args>: its output without the line end, or None when it fails."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", folder] + list(args), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+        )
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout.decode("utf-8", "replace").strip()
+
+
+def project_file(root):
+    return os.path.join(root, ".claude", "team", "PROJECT.md")
+
+
+def root_without_git(folder):
+    """The nearest folder at or above folder that holds a .git entry, or None."""
+    folder = os.path.abspath(folder)
+    while not os.path.exists(os.path.join(folder, ".git")):
+        parent = os.path.dirname(folder)
+        if parent == folder:
+            return None
+        folder = parent
+    return folder
+
+
+def onboarded_root(folder):
+    """(the repo root, None) when folder is in an onboarded repo; (None, a warning) when git fails
+    in one, found without git; (None, None) anywhere else."""
+    root = run_git(folder, "rev-parse", "--show-toplevel")
+    if root is None:
+        root = root_without_git(folder)
+        if root is not None and os.path.isfile(project_file(root)):
+            return None, "ada guard: git failed in " + root + ", nothing checked"
+        return None, None
+    if not os.path.isfile(project_file(root)):
+        return None, None
+    return root, None
+
+
+def protected_branches(production, release):
+    """{branch: description}. A dict keeps the last value for a repeated key, so when production
+    and release are the same branch it is described as the production branch."""
+    return {
+        release: "release branch (PROJECT.md **PR into:**)",
+        production: "production branch (PROJECT.md **Branch from:**)",
+    }
+
+
+def repo_branch_facts(root):
+    branch = run_git(root, "symbolic-ref", "--short", "-q", "HEAD")
+    if branch is None:
+        return None, {}, (
+            "ada guard: couldn\x27t read the checked-out branch of " + root
+            + " (detached HEAD?), commit not checked against protected branches"
+        )
+    with open(project_file(root), encoding="utf-8") as handle:
+        text = handle.read()
+    production = BRANCH_FROM.search(text)
+    if production is None:
+        return branch, {}, (
+            "ada guard: PROJECT.md has no **Branch from:** line, "
+            "commit not checked against protected branches"
+        )
+    release = PR_INTO.search(text)
+    release_branch = RELEASE_DEFAULT if release is None else release.group(1)
+    return branch, protected_branches(production.group(1), release_branch), None
+
+
+def hook_input():
+    """(command, cwd) from the PreToolUse JSON on stdin, or None when it isn\x27t a Bash call."""
+    try:
+        data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    except ValueError:
+        return None
+    if not isinstance(data, dict) or data.get("tool_name") != "Bash":
+        return None
+    tool_input = data.get("tool_input")
+    if not isinstance(tool_input, dict):
+        return None
+    command, cwd = tool_input.get("command"), data.get("cwd")
+    if not isinstance(command, str) or not isinstance(cwd, str):
+        return None
+    return command, cwd
+
+
+def say(stream, line):
+    stream.buffer.write((line + "\n").encode("utf-8"))
+    stream.flush()
+
+
+def warn(warnings):
+    """Lets the command through with the warnings shown to the person: one JSON object on stdout,
+    Claude Code\x27s systemMessage, holding each warning once, a line each, in order."""
+    unique = sorted(set(warnings), key=warnings.index)
+    say(sys.stdout, json.dumps({"systemMessage": "\n".join(unique)}))
+
+
+def main(argv):
+    if argv:
+        if argv[0] != "--decide" or len(argv) not in (2, 5):
+            say(sys.stderr, "pretooluse-git-guard: usage: pretooluse-git-guard [--decide <command> [<branch> <production> <release>]]")
+            return 1
+        if len(argv) == 5:
+            facts = (argv[2], protected_branches(argv[3], argv[4]), None)
+        else:
+            facts = ("", {}, None)
+        block, warnings = decide(argv[1], os.getcwd(), lambda folder: (folder, None), lambda root: facts)
+    else:
+        received = hook_input()
+        if received is None:
+            if onboarded_root(os.getcwd()) != (None, None):
+                warn([INPUT_WARNING])
+            return 0
+        command, cwd = received
+        block, warnings = decide(command, cwd, onboarded_root, repo_branch_facts)
+    if block is not None:
+        say(sys.stderr, block)
+        return 2
+    if warnings:
+        warn(warnings)
+    return 0
+
+
+try:
+    sys.exit(main(sys.argv[1:]))
+except Exception:
+    if onboarded_root(os.getcwd()) != (None, None):
+        warn([INTERNAL_WARNING])
+    sys.exit(0)
+'
+exec "${PY[@]}" -I -c "$GUARD" "$@"

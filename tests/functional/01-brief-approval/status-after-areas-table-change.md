@@ -14,6 +14,8 @@ none`, which prints `not-needed`. The README's wording is tested in
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 25 Nov 2026, 17 passed, 0 failed under bash 5.3, bash 3.2.57 (Docker) and Python 3.8.20 (Docker) (see the PR)
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`), with the change in its working tree. The script runs this checkout's

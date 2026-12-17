@@ -10,6 +10,8 @@ change: "Iris's design covers the States rules (empty, error, long content, next
 she designs, and her sign-off checks them with P32 to P39." The text checks for the same change
 are part A of `tests/functional/09-roles/standards-p50-interface-rules.md`.
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - `claude` on the PATH, signed in; `git`; `python3`. A scratch folder `S` outside any repo, holding

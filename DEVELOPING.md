@@ -44,7 +44,7 @@ plugins/ada/
   agents/                         bob, claudia, tess (spawned as ada:bob etc.)
   bin/                            on the Bash PATH while enabled: ada-brief, ada-plan, ada-size, ada-handoff-init, ada-worktree, ada-onboard, prod-wp, presstest, ada-clock
   extras/                         things the plugin ships that aren't commands: ada-clock-extension/, a Chrome extension
-  hooks/                          hooks.json and the scripts it runs: the compaction hooks (PreCompact snapshot, SessionStart reminder)
+  hooks/                          hooks.json and the scripts it runs: the compaction hooks (PreCompact snapshot, SessionStart reminder) and the PreToolUse git guard (P62)
   templates/handoff/              the files the roles hand over through
   templates/plan/                 the plan, for work too big for one PR
   templates/release/              the release run's report, copied by /ada:release-test (not by ada-handoff-init)

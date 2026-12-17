@@ -11,6 +11,8 @@ Trusted), or needs none because the PR's opener is its `Author:` and approves it
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
 - Last run: 2026-11-23: 285 passed, 0 failed on the host (bash 5.3, Python 3.14); Docker and On GitHub not run; see the PR
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`) with the change in its working tree, and the base commit `c8e1c5a`

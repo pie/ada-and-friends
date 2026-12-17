@@ -10,6 +10,8 @@
 Written by Tess from the brief (Step 1: Pinning down and sizing work), not from the change. The
 planning half of the step is `tests/functional/03-plans/planning-tracer-bullets-and-sizing.md`.
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - Part A: this checkout (`REPO`), with the change in its working tree; `origin/next-release`

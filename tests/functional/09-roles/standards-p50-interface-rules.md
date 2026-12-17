@@ -13,6 +13,8 @@ change. Updated 9 Dec for the PR #84 review round (REVIEW-FEEDBACK items 1 to 9,
 brief's Amendments): the rules are now P50 to P61, and part A has a block of checks for the
 agreed outcomes, headed "The 9 Dec review round". Iris's side, as a dry run, is `tests/functional/13-design/iris-signoff-asks-for-empty-state.md`.
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - Part A: this checkout (`REPO`), with the change in its working tree; `origin/next-release`
@@ -348,8 +350,8 @@ for spec in "58:disabl|busy|progress|spinner|label|twice|submitting|button|press
   t "R4: every mention of P$k elsewhere in the skill is about its topic" test -z "$bad"
   [ -n "$bad" ] && printf '      sentence: %s\n' "$bad"
 done
-stale=$(grep -rnE 'P50`? ?(to|-|–|through) ?`?P60([^0-9]|$)|P6[2-9]([^0-9]|$)' "$P" "$REPO/.claude/team" "$REPO/README.md" "$REPO/CHANGELOG.md" "$REPO/DEVELOPING.md" 2>/dev/null)
-t "R4: no stale 'P50 to P60' (or P62 and up) in plugins/, .claude/team/, README.md, CHANGELOG.md, DEVELOPING.md" test -z "$stale"
+stale=$(grep -rnE 'P50`? ?(to|-|–|through) ?`?P60([^0-9]|$)|P6[3-9]([^0-9]|$)' "$P" "$REPO/.claude/team" "$REPO/README.md" "$REPO/CHANGELOG.md" "$REPO/DEVELOPING.md" 2>/dev/null)
+t "R4: no stale 'P50 to P60' (or P63 and up; P62 is the staging rule, 17 Dec 2026) in plugins/, .claude/team/, README.md, CHANGELOG.md, DEVELOPING.md" test -z "$stale"
 [ -n "$stale" ] && printf '      stale: %s\n' "$stale"
 printf '%s\n' "$(awk '/^## /{exit} {print}' "$A")" > "$W/intro"; cited "$W/intro" > "$W/intro-c"
 t "R4: the skill's intro cites the new rules, P50 to P61" cites_range "$W/intro-c"
@@ -978,7 +980,7 @@ From the brief's Decisions and Definition of Done (Unit B, agreed, with its 7 De
       (shows progress, keeps its label and width), P59 destructive actions, P60 the URL rule and
       P61 loading; P58 has nothing about undo or destructive actions; every mention of P58 to P61
       elsewhere in the skill (such as P53's "(P58)") is about that rule's topic; no "P50 to P60"
-      (or P62 and up) in `plugins/`, `.claude/team/`, README, CHANGELOG or DEVELOPING.md; the
+      (or P63 and up; P62 is the staging rule) in `plugins/`, `.claude/team/`, README, CHANGELOG or DEVELOPING.md; the
       skill's intro, the CHANGELOG's Unreleased entry, `API.md`'s `standards` and
       `standards-accessibility` rows and `standards/SKILL.md`'s pointer reach P61 (or say "P50
       onwards"). DoD 3's lines make `claudia.md` cite P61 as well.

@@ -26,6 +26,8 @@ local bare `origin`, and:
 The offline checks cannot reach what the real GitHub API returns; the GitHub script does. This one
 is what runs under bash 3.2 and Python 3.8 in a container, where the GitHub one needs a token.
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`) with the change in its working tree, and the base branch

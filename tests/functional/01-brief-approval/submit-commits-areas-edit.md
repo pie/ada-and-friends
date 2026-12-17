@@ -18,6 +18,8 @@ checkout's `PROJECT.md`.
 The same file's wording for `/ada:begin` (Session start 11, The brief, `approval.md`'s areas note)
 is checked in `tests/functional/08-session-flow/starter-note.md`.
 
+> **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
+
 ## Precondition
 
 - This checkout (`REPO`), with the change in its working tree, and `BASE` (default `b2d9e36`, the
