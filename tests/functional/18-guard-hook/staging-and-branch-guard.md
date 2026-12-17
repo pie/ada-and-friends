@@ -12,7 +12,7 @@ calls its `--decide` test entry directly for the parsing cases. The live session
   paths with a space, CRLF)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1221599684057527
 - Automate as: none (the Steps block is a self-checking shell script; the repo has no test harness)
-- Last run: 17 Dec 2026, 759 PASS, 0 failed locally (Python 3.14, bash 5.3); 754 PASS, 0 failed under bash 3.2 and Python 3.8; both breaks fail (see the PR)
+- Last run: 17 Dec 2026, 898 PASS, 0 failed locally (Python 3.14, bash 5.3); 893 PASS, 0 failed under bash 3.2 and Python 3.8; both breaks fail (see the PR)
 
 ## Precondition
 
@@ -296,6 +296,45 @@ dod_branch() {  # DoD 3: any git commit, on a protected branch
   $1 'git add src/a.php && git commit -m x' 'git commit -m x'
   $1 'git status; git commit -m "a message"' 'git commit -m'
 }
+# Fix round 3 (Copilot's review of PR #95): a << inside quotes, or backslash-escaped, is not a
+# heredoc opener, so the lines after it are real commands up to the end; a real opener (any form)
+# hides its body only up to the delimiter line.
+hq_block() {
+  $1 "echo '<<EOF'${NL}git add -A${NL}EOF" 'git add -A'
+  $1 "echo \"<<EOF\"${NL}git add -A${NL}EOF" 'git add -A'
+  $1 "echo \\<<EOF${NL}git add -A${NL}EOF" 'git add -A'
+  $1 "echo '<<EOF'${NL}git commit -am x${NL}EOF" 'git commit -am x'
+  $1 "cat <<EOF${NL}note${NL}EOF${NL}git add -A" 'git add -A'
+}
+hq_allow() {
+  $1 "cat <<EOF${NL}git add -A${NL}EOF"
+  $1 "cat <<-EOF${NL}git add -A${NL}EOF"
+  $1 "cat <<'EOF'${NL}git add -A${NL}EOF"
+  $1 "cat <<\"EOF\"${NL}git add -A${NL}EOF"
+  $1 "cat <<\\EOF${NL}git add -A${NL}EOF"
+  $1 "git commit -F - <<EOF${NL}git add -A${NL}EOF"
+  $1 "cat \"it's\" <<EOF${NL}git add -A${NL}EOF"
+  $1 "echo '<<EOF' && cat <<EOF${NL}git add -A${NL}EOF"
+}
+
+# KG-5 (fix round 3, agreed by Neil 17 Dec 2026): a comment ends its line, so the next line is a
+# real command. A `#` that starts a word outside quotes is a comment; a `#` inside a word or inside
+# quotes is not.
+cm_block() {
+  $1 "git status # check${NL}git add -A" 'git add -A'
+  $1 "echo hi # note${NL}git commit -am x" 'git commit -am x'
+  $1 "git status # it's here${NL}git add -A" 'git add -A'
+  $1 "echo hi # <<EOF${NL}git add -A${NL}EOF" 'git add -A'
+  $1 "# a note${NL}git add -A" 'git add -A'
+  $1 "git add -A # all of it" 'git add -A'
+}
+cm_allow() {
+  $1 'git add a#b.php'
+  $1 'echo "# not a comment" && git status'
+  $1 'git add src/a.php # stage it'
+  $1 "git add src/a.php # git add -A${NL}git status"
+  $1 '# git add -A'
+}
 
 # B. decide(), directly (build order 1; the --decide entry, Builder plan approved 17 Dec 2026):
 #    no branch facts means every git segment counts as onboarded and the branch check is skipped.
@@ -320,6 +359,9 @@ for c in 'git add -A 2>&1' 'git add -A 2>/dev/null' 'git commit -am x 2>&1'; do
   t "decide [$c]: stderr does not quote the command cut at the fd (no 'git add -A 2' or 'commit -am x 2' ahead of the redirect)" \
     not grep -Eq '(add -A|commit -am x) 2([^>]|$)' "$W/err"
 done
+FACTS=; K=stage
+hq_block dblock; hq_allow dallow
+cm_block dblock; cm_allow dallow
 # With branch facts: <branch> <production> <release>.
 FACTS='add/scratch-step main next-release'; K=stage; dod_stage dblock; dod_allow dallow
 FACTS='add/main-menu main next-release'; dallow 'git commit -m x'
@@ -369,6 +411,11 @@ T0=$(date +%s); R0=$runs
 D=$P; K=stage; LBL="onboarded, step branch"
 dod_stage Jblock; more_stage Jblock
 dod_allow Jallow; more_allow Jallow
+hq_block Jblock; hq_allow Jallow
+cm_block Jblock; cm_allow Jallow
+# A quote that is never closed: the quoting can't be worked out, so the guard fails open with one
+# warning (exit 0, one JSON systemMessage, empty stderr), never dropping lines in silence.
+mkin "$P" "echo '<<EOF${NL}git add -A${NL}EOF"; hook "$P"; warned "a << after an unclosed quote (fails open with a warning)"
 
 # DoD 3: main and next-release checked out (a sequence: step branch, main, next-release, back).
 on "$P" main; K=main; LBL="onboarded, on main"
@@ -578,6 +625,24 @@ plan Ada approved the same day:
   `git add -A` after it is still blocked; the block message for `git add -A 2>&1` (also
   `2>/dev/null`, and `git commit -am x 2>&1`) quotes the git command, `git add -A`, and not
   `git add -A 2` (the redirect's fd cut off from its `>`).
+- **Heredoc openers** (fix round 3, from Copilot's review of PR #95): `<<WORD` hides the lines up
+  to the delimiter only when it is a real opener, outside single and double quotes and not
+  backslash-escaped. Blocked, exit 2, naming P62 and quoting the command: `echo '<<EOF'` /
+  `git add -A` / `EOF`; the double-quoted form `echo "<<EOF"`; `echo \<<EOF`; a `git commit -am x`
+  under a quoted opener; a `git add -A` after a real heredoc's delimiter line. Allowed, exit 0, no
+  output, a `git add -A` in the body of a real heredoc: `cat <<EOF`, `<<-EOF`, `<<'EOF'`,
+  `<<"EOF"`, `<<\EOF`, `git commit -F - <<EOF`, an apostrophe inside double quotes before a real
+  opener, a quoted opener followed by a real one. An unclosed quote before the `<<` (`echo '<<EOF`):
+  fail open, exit 0, one `ada guard:` JSON warning.
+- **Comments** (KG-5, fix round 3): a `#` that starts a word outside quotes ends its line, so the
+  next line is a real command. Blocked, exit 2, naming P62 and quoting the git command, not the
+  comment: `git status # check` / `git add -A`; `echo hi # note` / `git commit -am x`; an
+  apostrophe in the comment (`git status # it's here` / `git add -A`); a `<<EOF` in a comment
+  (`echo hi # <<EOF` / `git add -A` / `EOF`: not a heredoc); a comment line, then `git add -A`;
+  `git add -A # all of it`. Allowed, exit 0, no output: `git add a#b.php` (a `#` inside a word is
+  not a comment), `echo "# not a comment" && git status` (inside quotes), `git add src/a.php # stage
+  it`, `git add src/a.php # git add -A` / `git status` (the comment's text is not a command),
+  `# git add -A` alone.
 - **Branch check** (DoD 3, Decisions): any `git commit` (also `--amend`, `-C .`, after
   `git add <file> &&`) is blocked on the `**Branch from:**` and `**PR into:**` branches read from
   `PROJECT.md` as `ada-plan` reads them (one line or two, LF or CRLF), naming the branch and
