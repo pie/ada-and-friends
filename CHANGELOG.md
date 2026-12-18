@@ -5,6 +5,10 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.19.0, 18 Dec 2026
+
 - **Claude can't sweep the working tree into a commit, or commit on a protected branch.** A new
   rule, P62: stage files by name, and commit only on a step's branch. The plugin's new PreToolUse
   hook (`hooks/pretooluse-git-guard`) enforces it in every Claude session in an onboarded repo,
