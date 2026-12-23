@@ -80,8 +80,9 @@ the plan is approved.
   functions: a file full of legacy errors goes in Known Gaps with its count.
 - Comments say what the code does, not what it should (`P20`). No dead code, no debug output left
   behind.
-- Stay in scope. Something out of scope that needs doing goes in `BUILD-LOG.md` under Known Gaps
-  with enough detail to act on later. Do not fix it.
+- Stay in scope. Something out of scope that needs doing goes in `BUILD-LOG.md` under Known gaps,
+  as that section lays it out. Do not fix it. Every gap you log there is written this way, a phpcs
+  count or a file over its `P44` level too.
 - A broken state in the data is a separate PR (`P2`). Log it under Known Gaps and build to the
   brief.
 - Tess's tests under `tests/` are the spec in executable form (`P29`). Build until they pass. Do

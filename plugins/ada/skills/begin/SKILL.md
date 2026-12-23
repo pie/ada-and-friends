@@ -362,8 +362,8 @@ You make the team's commits; Bob and Tess don't. Stage files by name; never `git
 
 - One step per worktree and session. Another step runs at the same time only in its own
   worktree, in its own session (Session start, 8). In a plan, a step is a unit.
-- Out-of-scope items go in `BUILD-LOG.md` under Known Gaps and into the PR description. Do not
-  expand the step. Known gaps become tasks in the project's tracker; that is PIE's call.
+- Out-of-scope items go in `BUILD-LOG.md` under Known gaps, as that section lays it out, and into
+  the PR. Do not expand the step. At the PR gate each becomes an Asana card (`pr-gate.md`).
 - Update `BUILD-LOG.md` the moment a decision is made, not at the end.
 - A broken state found in the data is a separate PR (P2). Say so in the brief and move on.
 
