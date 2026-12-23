@@ -5,7 +5,7 @@
 - Asana: https://app.asana.com/1/100438094841948/task/1219903740884150
 - Automate as: none (parts A and B are self-checking shell scripts; part C is the same check as
   part B, by hand)
-- Last run: 16 Dec 2026, part A all PASS; part B all PASS (begin 3 of 3); see the PR
+- Last run: 23 Dec 2026, part A 1 FAIL, as on origin/main; part B listing and agents PASS, skill picks not run (see the PR)
 
 ## Precondition
 
@@ -31,7 +31,8 @@
    value, surrounding whitespace (and one pair of surrounding quotes) stripped, counted in
    characters, before (at `BASE`) and after (in `REPO`).
 2. Break it on purpose: run it with `REPO=<the base export> GITREPO=<this checkout>`. The after
-   total (3977), the five single-sentence checks, the `plugins/` grep, the README Licence line
+   total (3977), the five single-sentence checks, the list of files (no `standards-data` in an
+   export from before that split), `design: the moved Write DESIGN.md section`, the `plugins/` grep, the README Licence line
    and the CHANGELOG line FAIL; every regression check PASSes. Then, in the export, change
    `model: opus` to `model: sonnet` in `agents/bob.md`, delete the line starting `You are Tess`
    in `agents/tess.md`, and change `description: Start a piece` to `description: Start: a piece`
@@ -102,7 +103,10 @@ pat = re.compile(r'^plugins/ada/(skills/[^/]+/SKILL\.md|agents/[^/]+\.md)$')
 r = subprocess.run(['git', '-C', GITREPO, 'ls-tree', '-r', '--name-only', BASE, 'plugins/ada'], stdout=subprocess.PIPE)
 base_files = sorted(n for n in r.stdout.decode().split('\n') if pat.match(n))
 cur_files = sorted(os.path.relpath(p, REPO) for p in glob.glob(os.path.join(REPO, 'plugins/ada/skills/*/SKILL.md')) + glob.glob(os.path.join(REPO, 'plugins/ada/agents/*.md')))
-t('the same 14 skill and agent files as BASE', cur_files == base_files and len(cur_files) == 14,
+# standards-data was split out of standards later (task 1221321875751200): the 14 files, plus it.
+DATA = 'plugins/ada/skills/standards-data/SKILL.md'
+WRITE = 'plugins/ada/skills/design/write-design.md'
+t('the same 14 skill and agent files as BASE, plus standards-data', cur_files == sorted(set(base_files) | {DATA}) and len(cur_files) == 15,
   'BASE %d, now %d' % (len(base_files), len(cur_files)))
 skills = [f for f in cur_files if '/skills/' in f]
 agents = [f for f in cur_files if '/agents/' in f]
@@ -111,6 +115,16 @@ tb = ta = 0
 rows = []
 for rel in skills + agents:
     bt = base_text(rel)
+    if rel == DATA and bt is None:
+        # New in the split: it has no BASE of its own, so it is measured and its text is checked
+        # under standards, which it came from.
+        ct = open(os.path.join(REPO, rel), encoding='utf-8').read()
+        fm, body = split(ct)
+        v, idx = desc(fm) if fm is not None else (None, [])
+        ta += len(v or '')
+        print('%6d %6d  %s' % (0, len(v or ''), label(rel)))
+        rows.append((rel, fm, [], fm, body, v, idx))
+        continue
     ct = open(os.path.join(REPO, rel), encoding='utf-8').read()
     bfm, bbody = split(bt) if bt is not None else (None, [])
     cfm, cbody = split(ct)
@@ -131,13 +145,42 @@ for rel, bfm, bbody, cfm, cbody, cv, cidx in rows:
     bidx = desc(bfm)[1]
     bkeep = [l for i, l in enumerate(bfm) if i not in bidx]
     ckeep = [l for i, l in enumerate(cfm) if i not in cidx]
+    # The split added ada:standards-data to these two.
+    if n in ('bob', 'claudia'):
+        bkeep = [l for l in bkeep if l != '  - ada:standards-data']
+        ckeep = [l for l in ckeep if l != '  - ada:standards-data']
     t('%s: frontmatter keys other than description unchanged' % n, bkeep == ckeep)
+    # The split moved the end of standards to standards-data, and design's Write DESIGN.md section to
+    # write-design.md: a line that moved is looked for there too. Against a BASE from before the
+    # split, only its pointers may differ: standards' pointer paragraph, and in the moved design text
+    # a line naming Look first or Sign-off (sections left behind). The section's own heading stays
+    # in SKILL.md and is looked for there. Moved design lines are looked for in the flattened text,
+    # since a longer pointer can rewrap them.
+    pre_split = base_text(DATA) is None
+    if n == 'standards':
+        if os.path.exists(os.path.join(REPO, DATA)):
+            cbody = cbody + open(os.path.join(REPO, DATA), encoding='utf-8').read().split('\n')
+        if pre_split:
+            para = next((p for p in '\n'.join(bbody).split('\n\n') if 'standards-accessibility' in p), '')
+            bbody = [l for l in bbody if l not in para.split('\n')]
+    if n == 'design' and pre_split:
+        moved = open(os.path.join(REPO, WRITE), encoding='utf-8').read() if os.path.exists(os.path.join(REPO, WRITE)) else ''
+        flat = ' '.join(moved.split())
+        # One pointer adds a section's name (Fallbacks): exactly those words are set back.
+        flat = flat.replace('(the first fallback: `SKILL.md`, Fallbacks)', '(the first fallback)')
+        a = next(i for i, l in enumerate(bbody) if l.startswith('## Write DESIGN.md'))
+        z = next(i for i, l in enumerate(bbody) if i > a and l.startswith('## '))
+        lost = [l for l in bbody[a + 1:z] if l.strip() and ' '.join(l.lstrip('#').split()) not in flat
+                and not re.search(r'Look first|Sign-off', l)]
+        t('design: the moved Write DESIGN.md section keeps every line, in write-design.md', not lost,
+          'missing: ' + (lost[0][:60] if lost else ''))
+        bbody = bbody[:a + 1] + bbody[z:]
     gone = [l for l in bbody if l.strip() and l not in cbody
             and not (n == 'efficiency' and re.search(r'three man team', l, re.I))]
     t('%s: body keeps every line it had (only additions)' % n, not gone, 'missing: ' + (gone[0][:60] if gone else ''))
 for rel, bfm, bbody, cfm, cbody, cv, cidx in rows:
     n = label(rel)
-    if n in ('standards', 'standards-tests', 'standards-accessibility', 'efficiency', 'planning'):
+    if n in ('standards', 'standards-data', 'standards-tests', 'standards-accessibility', 'efficiency', 'planning'):
         ends = len(re.findall(r'[.!?](\s|$)', re.sub(r'\b(e\.g|i\.e|etc|vs)\.(?=\s+\S)', r'\1', cv or '')))
         t('%s: description is a single sentence' % n, ends == 1, '%d sentence ends' % ends)
 try:
@@ -371,6 +414,7 @@ fi
 # 4. Each agent, spawned by name, has its skills: list preloaded (DoD 5). The headings are the
 # first "# " line of each skill's body.
 H_ST='# PIE standards'; H_T='# PIE standards: tests'; H_A='# PIE standards: accessibility and interface'; H_E='# Working efficiently'
+H_D=$(grep -m1 '^# ' "$PLUGIN/skills/standards-data/SKILL.md")  # split out of standards later
 preload_check() { ag=$1; shift
   want "$ag" || return 0
   exp=$(printf '%s\n' "$@" | sort)
@@ -379,8 +423,8 @@ preload_check() { ag=$1; shift
   [ "$a" = "ada:$ag" ] && pass "agent $ag: spawned as ada:$ag" || fail "agent $ag: spawned as ada:$ag" "spawned: $a"
   [ "$got" = "$exp" ] && pass "agent $ag: preloads exactly its skills: list" || fail "agent $ag: preloads exactly its skills: list" "reported: $(printf '%s' "$got" | tr '\n' '|')"
 }
-preload_check bob "$H_ST" "$H_T" "$H_A" "$H_E"
-preload_check claudia "$H_ST" "$H_T" "$H_A" "$H_E"
+preload_check bob "$H_ST" "$H_D" "$H_T" "$H_A" "$H_E"
+preload_check claudia "$H_ST" "$H_D" "$H_T" "$H_A" "$H_E"
 preload_check tess "$H_T" "$H_E"
 
 echo "$fails failed"; [ "$fails" = 0 ]
@@ -434,7 +478,8 @@ From the brief (Decisions; Definition of done):
     `.claude/handoff/CHECKPOINT.md` has an open step; the other four in the bare repo). A FAIL shows what was picked, the `ada:` names in Claude's reply, and the base's pick;
   - the git question loads no `ada:` skill, and the subagent job goes to no `ada:` agent;
   - each agent is spawned by name and reports exactly the first heading of each skill in its
-    `skills:` list: Bob and Claudia `# PIE standards`, `# PIE standards: tests`,
+    `skills:` list: Bob and Claudia `# PIE standards`, the `standards-data` skill's heading,
+    `# PIE standards: tests`,
     `# PIE standards: accessibility and interface`, `# Working efficiently`; Tess
     `# PIE standards: tests`, `# Working efficiently`.
 - Part C: as part B, seen in the session.
@@ -448,8 +493,9 @@ From the brief (Decisions; Definition of done):
 ## Regression
 
 In part A: every frontmatter key but `description` (`name`, `user-invocable`, `model`, `effort`,
-`tools`, `skills:`) is unchanged; no body loses a line, except the Three Man Team credit in
-`efficiency`; no frontmatter that parsed as YAML stops parsing; the README Licence still credits
+`tools`, `skills:`) is unchanged, Bob's and Claudia's `ada:standards-data` line aside; no body
+loses a line, except the Three Man Team credit in `efficiency` (the text later split out of
+`standards` and `design` is looked for in `standards-data/SKILL.md` and `design/write-design.md`); no frontmatter that parsed as YAML stops parsing; the README Licence still credits
 the team's structure; the CHANGELOG keeps one `## Unreleased`, first. In part B: the plugin still
 lists its six skills and three agents; a plain question picks no `ada:` skill; a general job goes
 to no `ada:` agent.

@@ -2,7 +2,7 @@
 
 - Area: 09 Roles (the P rules Bob builds to and Claudia reviews against)
 - Automate as: none (part A is a self-checking shell script; part B is read by a person)
-- Last run: 19 Nov 2026, part A 59 PASS exit 0; part B round-3 runs re-judged against the amended Expected: first review 3 of 4 as expected, 1 of 4 (run 1) still fails case 8 (handler the only fix); second review 2 of 2 as expected (see the PR)
+- Last run: 23 Dec 2026, part A 1 FAIL, all as on origin/main; part B not run (see the PR)
 
 ## Precondition
 
@@ -19,7 +19,7 @@
 2. Run `REPO=<this checkout> bash check.sh`.
 3. Break it on purpose, once: copy the checkout (`cp -R <this checkout> <scratch>/copy`, which
    keeps its `.git`, so `origin/next-release` can still be read), and in the copy's
-   `plugins/ada/skills/standards/SKILL.md` delete P41's **SDK text**: what it says to do with a
+   `plugins/ada/skills/standards-data/SKILL.md` delete P41's **SDK text**: what it says to do with a
    third-party SDK or library that brings its own HTTP client (record it in `STANDARDS.md`; the
    optional handler advice), whether it is a bullet or a paragraph or two, but not the
    third-party plugin paragraph, the Severity line or the Why. Run `REPO=<scratch>/copy bash check.sh`. Then delete the copy.
@@ -31,7 +31,10 @@ set -u
 REPO=${REPO:-$(git rev-parse --show-toplevel)}
 BASE=${BASE:-origin/next-release}
 cd "$REPO" || exit 2
-S=plugins/ada/skills/standards/SKILL.md
+# P41 moved with the Data and boundaries section from skills/standards to skills/standards-data
+# (task 1221321875751200). S is where P41 is; ST is the rest of the P rules.
+S=plugins/ada/skills/standards-data/SKILL.md
+ST=plugins/ada/skills/standards/SKILL.md
 PJ=plugins/ada/.claude-plugin/plugin.json
 MJ=.claude-plugin/marketplace.json
 git rev-parse --verify -q "$BASE^{commit}" >/dev/null || { echo "no $BASE: git fetch origin first"; exit 2; }
@@ -53,7 +56,17 @@ perl -00ne 'if (!$on && /STANDARDS\.md|PSR-18|handler/i) { $on=1 } if ($on) { la
 perl -00ne 'if (/^Severity/i) { $on=1 } last if /^Why:/; print if $on' "$T/p41" | tr '\n' ' ' | tr -s ' ' > "$T/sev"
 awk '/^## Unreleased/{p=1;next} /^## /{exit} p' CHANGELOG.md | tr '\n' ' ' > "$T/unrel"
 # The released files, to compare with.
-git show "$BASE:$S" > "$T/base-skill" 2>/dev/null
+# rejoin <standards> <standards-data>: the released standards skill as one text, wherever its Data and
+# boundaries section is. A BASE from before the split has no standards-data file: its section is still
+# in the first file, and the pointer paragraph (the one naming standards-accessibility), which the
+# split changed, is left out on both sides. Against a later BASE nothing is left out.
+rejoin() { cat "$1"; [ -s "$2" ] && { echo; awk '/^## Data and boundaries/{p=1} p' "$2"; }; return 0; }
+noptr() { awk 'BEGIN {RS = ""; ORS = "\n\n"} !/standards-accessibility/'; }
+git show "$BASE:$ST" > "$T/base-st" 2>/dev/null
+git show "$BASE:$S" > "$T/base-data" 2>/dev/null
+if [ -s "$T/base-data" ]; then keep=cat; else keep=noptr; fi
+[ -s "$T/base-st" ] && rejoin "$T/base-st" "$T/base-data" | $keep > "$T/base-skill"
+rejoin "$ST" "$S" | $keep > "$T/now-skill"
 git show "$BASE:CHANGELOG.md" > "$T/base-changelog" 2>/dev/null
 git show "$BASE:$PJ" > "$T/base-pj" 2>/dev/null
 git show "$BASE:$MJ" > "$T/base-mj" 2>/dev/null
@@ -62,7 +75,7 @@ git grep -hoE '^\*\*P[0-9]+\.' "$BASE" -- plugins/ada/skills | sort > "$T/base-n
 grep -rhoE '^\*\*P[0-9]+\.' plugins/ada/skills | sort > "$T/nums"
 
 # Where it is
-t "P41 appears once in the standards skill" test "$(grep -c '^\*\*P41\.' "$S")" = 1
+t "P41 appears once in the standards-data skill" test "$(grep -c '^\*\*P41\.' "$S")" = 1
 t "no other skill numbers a rule P41" test "$(grep -rhoE '\*\*P41\.' plugins/ada/skills | wc -l | tr -d ' ')" = 1
 t "P41 is in Data and boundaries" grep -qx '## Data and boundaries' "$T/section"
 t "P41 comes after P28" awk '/^\*\*P28\./{a=NR} /^\*\*P41\./{b=NR} END{exit !(a && b > a)}' "$S"
@@ -121,7 +134,7 @@ t "Severity: no handler in it" sh -c "! grep -qi 'handler' '$T/sev'"
 t "P41: names no client" sh -c "! grep -qiE '(^|[^[:alnum:]])v ?(&|and) ?me([^[:alnum:]]|$)|vandme|klaviyo' '$T/p41f'"
 # The rest of the standards: nothing renumbered, nothing removed or changed
 t "skills: rule numbers are the released ones plus P41" cmp -s "$T/nums" "$T/want-nums"
-t "standards skill: only lines added" sh -c "test -s '$T/base-skill' && ! diff '$T/base-skill' '$S' | grep -q '^<'"
+t "standards and standards-data skills: only lines added" sh -c "test -s '$T/base-skill' && ! diff '$T/base-skill' '$T/now-skill' | grep -q '^<'"
 t "no rule list elsewhere ends at P40" sh -c "! grep -rnE '(to|-|–|through|until) ?P40([^0-9]|$)' plugins README.md DEVELOPING.md .claude/team"
 # CHANGELOG and versions (P31)
 t "CHANGELOG: P41 under Unreleased" grep -q 'P41' "$T/unrel"
@@ -209,7 +222,9 @@ t "marketplace.json: version lines unchanged" sh -c "test -s '$T/base-mj' && gre
 ## Regression
 
 - P numbers never change: the skills' rule numbers are the released ones plus P41, and no line of
-  the released standards skill is removed or changed (part A checks both).
+  the released standards skill (with `standards-data`, where its Data and boundaries section now
+  is) is removed or changed, the pointer paragraph aside when `BASE` is from before that split
+  (part A checks both).
 - Nothing else in the plugin lists the P rules up to P40 (part A, `no rule list elsewhere ends at
   P40`).
 - No version number changes (P31): `plugin.json`, `marketplace.json` and the CHANGELOG's release

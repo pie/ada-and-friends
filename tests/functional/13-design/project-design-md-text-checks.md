@@ -3,7 +3,7 @@
 - Area: 13 Design (`/ada:design`, Iris); also 02 Onboarding (the skill's Design guide row), 09 Roles, 11 Templates
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1219893199817979
 - Automate as: none (part A is a self-checking shell script; part B is read by a person)
-- Last run: 27 Oct 2026, part A 108 PASS, 0 failed, 0 skipped, lint 0 errors, both breaks FAIL; part B not run (see the PR)
+- Last run: 23 Dec 2026, part A 0 failed; part B not run (see the PR)
 
 From the brief of step 1, "Iris keeps the project's DESIGN.md in the Stitch format" (27 Oct 2026).
 Two files, and the words keep them apart:
@@ -61,6 +61,8 @@ P=plugins/ada
 T=$P/templates/DESIGN.md
 H=$P/templates/handoff/DESIGN.md
 S=$P/skills/design/SKILL.md
+# The Write DESIGN.md section's text, split out of S (task 1221321875751200); S keeps a pointer.
+WD=$P/skills/design/write-design.md
 B=$P/skills/begin/SKILL.md
 O=$P/skills/onboard/SKILL.md
 W=$(mktemp -d)
@@ -114,7 +116,7 @@ t "every npx @google/design.md command names the same version" test "$(wc -l < "
 t "that version is exact (x.y.z, not latest, a range or none): '${PIN:-none}'" \
   sh -c 'printf "%s\n" "$1" | grep -Eqx "[0-9]+\.[0-9]+\.[0-9]+"' _ "${PIN:-}"
 t "design skill: the pinned lint command, exactly: npx @google/design.md@${PIN:-?} lint DESIGN.md" \
-  grep -qF "npx @google/design.md@${PIN:-?} lint DESIGN.md" "$S"
+  grep -qF "npx @google/design.md@${PIN:-?} lint DESIGN.md" "$WD"
 RR=.claude/handoff/REVIEW-REQUEST.md
 rrpin=$(grep -oE '@google/design\.md@[0-9A-Za-z.^~-]+' "$RR" 2>/dev/null | sed 's/.*@//' | sort -u | tr '\n' ' ')
 if [ -n "$rrpin" ]; then
@@ -263,9 +265,9 @@ done
 
 # ---------------------------------------------------------------------------------------------
 # DoD 3. Iris's skill.
-joined < "$S" > "$W/S1"
+cat "$S" "$WD" | joined > "$W/S1"
 heading_section 'look first' "$S" > "$W/look"; joined < "$W/look" > "$W/look1"
-heading_section 'write design' "$S" > "$W/write"; joined < "$W/write" > "$W/write1"
+cat "$WD" > "$W/write"; joined < "$W/write" > "$W/write1"
 heading_section 'sign.?off' "$S" | joined > "$W/sign1"
 heading_section 'fallback' "$S" | joined > "$W/fall1"
 heading_section 'standalone|on its own' "$S" | joined > "$W/alone1"
@@ -280,6 +282,8 @@ t "Look first: the root DESIGN.md comes before the Design guide: line (lines ${f
 t "Look first: says it is read first" has 'DESIGN\.md.{0,200}first|first.{0,200}DESIGN\.md' "$W/look1"
 t "Look first: recorded in What was found" has 'what was found' "$W/look1"
 t "skill: a Write DESIGN.md section" test -s "$W/write1"
+t "skill: SKILL.md's Write DESIGN.md section points to write-design.md" \
+  sh -c "grep -q '^## Write DESIGN\.md' '$S' && awk '/^## Write DESIGN\.md/{p=1;next} p&&/^## /{exit} p' '$S' | grep -qF 'write-design.md'"
 t "Write DESIGN.md: works on the root file" has "$ROOT" "$W/write1"
 t "Write DESIGN.md: writes it from plugins/ada/templates/DESIGN.md" grep -qF 'templates/DESIGN.md' "$W/write1"
 t "Write DESIGN.md: creates it when the project has none" has 'creat' "$W/write1"
@@ -291,7 +295,7 @@ t "Write DESIGN.md: that yes is recorded in the handoff" \
   has 'yes.{0,200}(record|handoff)|(record|handoff).{0,200}yes' "$W/write1"
 t "Write DESIGN.md: the Project DESIGN.md: line, created | updated | unchanged" \
   has 'Project DESIGN\.md:.{0,160}created.{0,160}updated.{0,160}unchanged' "$W/S1"
-t "skill: the pinned lint command" grep -qE 'npx @google/design\.md@[0-9]+\.[0-9]+\.[0-9]+ lint DESIGN\.md' "$S"
+t "skill: the pinned lint command" grep -qE 'npx @google/design\.md@[0-9]+\.[0-9]+\.[0-9]+ lint DESIGN\.md' "$WD"
 t "skill: fixes the lint's errors" has 'fix.{0,120}error|error.{0,120}fix' "$W/S1"
 t "skill: before she signs the design off" has 'lint.{0,300}(before|until).{0,120}sign|sign.{0,120}(after|once).{0,300}lint' "$W/S1"
 t "Sign-off: mentions the lint or the root DESIGN.md" has "lint|$ROOT" "$W/sign1"
@@ -349,7 +353,7 @@ for path in sys.argv[1:]:
             print("UNCLEAR %s:%d: %s" % (path, b[0][0], text[:200]))
 sys.exit(1 if bad else 0)
 PY
-files="$P/agents/bob.md $P/agents/claudia.md $P/agents/tess.md $B $P/skills/planning/SKILL.md $S"
+files="$P/agents/bob.md $P/agents/claudia.md $P/agents/tess.md $B $P/skills/planning/SKILL.md $S $WD"
 python3 -I "$W/paras.py" $files > "$W/mentions"; prc=$?
 grep -c '^mention' "$W/mentions" | sed 's/^/info: bare DESIGN.md mentions listed for part B: /'
 cat "$W/mentions"
@@ -448,7 +452,8 @@ leaves it unclear which DESIGN.md is meant"):
 4. Look first: when the project has a root `DESIGN.md`, she reads it first, before the
    `Design guide:` line and the other sources, and records it in "What was found". When it has
    none, nothing asks her for it (a project without one is not an error).
-5. Write DESIGN.md: on agreement she creates the root file from `plugins/ada/templates/DESIGN.md`
+5. Write DESIGN.md (`plugins/ada/skills/design/write-design.md`, which `SKILL.md` points to): on
+   agreement she creates the root file from `plugins/ada/templates/DESIGN.md`
    when there is none (from the agreed design and what she found), or adds the new tokens and
    components when there is one. Changing or removing an existing token needs the developer's
    explicit yes, because it changes the whole site, and the yes is recorded in the handoff.
