@@ -3,7 +3,7 @@
 - Area: 13 Design (`/ada:design`, Iris); also 08 Session flow, 09 Roles, 11 Templates
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1219483548031905
 - Automate as: none (part A is a self-checking shell script; part B is read by a person)
-- Last run: 15 Dec 2026, part A 168 passed 0 failed; part B not run (see the PR)
+- Last run: 23 Dec 2026, part A 0 failed; part B not run (see the PR)
 
 ## Precondition
 
@@ -30,6 +30,7 @@ BASE=${BASE:-origin/next-release}
 cd "$REPO" || exit 2
 P=plugins/ada
 S=$P/skills/design/SKILL.md
+WD=$P/skills/design/write-design.md  # its Write DESIGN.md section, split out of S
 W=$(mktemp -d)
 fails=0
 ok()  { if [ "$1" = 0 ]; then echo "PASS $2"; else echo "FAIL $2"; fails=$((fails+1)); fi; }
@@ -41,6 +42,7 @@ in_section() { section "$1" "$2" | grep -Eqi -- "$3"; }
 
 # DoD 1: the skill is a command, described.
 t "skills/design/SKILL.md exists" test -f "$S"
+t "skills/design/write-design.md exists" test -f "$WD"
 awk 'NR==1&&$0!="---"{exit} NR==1{next} /^---$/{exit} {print}' "$S" > "$W/fm" 2>/dev/null
 t "frontmatter: name: design" grep -qx 'name: design' "$W/fm"
 t "frontmatter: description mentions /ada:begin" grep -q '^description:.*/ada:begin' "$W/fm"
@@ -60,7 +62,7 @@ for term in 'ada:standards-accessibility' 'quickstart' 'intent' 'ArtifactComment
   t "design skill mentions: $term" grep -qiF -- "$term" "$S"
 done
 t "nothing points at https://claude.ai/design" not grep -rqE 'https?://(www\.)?claude\.ai/design' "$P"
-t "no hard-coded type URL in the design skill" not grep -qE 'type_url.*https?://' "$S"
+t "no hard-coded type URL in the design skill" not grep -qhE 'type_url.*https?://' "$S" "$WD"
 
 # DoD 3: the test, word for word, in exactly four files. begin/SKILL.md holds the text.
 B=$P/skills/begin/SKILL.md
@@ -288,7 +290,7 @@ t "plugin.json and marketplace.json unchanged" \
 t "CHANGELOG: no new version heading" not sh -c "git diff '$BASE' -- CHANGELOG.md | grep -Eq '^\+## +v?[0-9]'"
 
 # New files: LF only, no trailing spaces.
-for f in "$S" "$D"; do
+for f in "$S" "$WD" "$D"; do
   [ -f "$f" ] || continue
   t "$f: no CR" not grep -q "$(printf '\r')" "$f"
   t "$f: no trailing spaces" not grep -qE '[[:space:]]+$' "$f"
@@ -329,7 +331,8 @@ item must be found, under a heading a reader would look in. The words in quotes 
    Definition of Done; it never goes only into the design.
 7. Sign-off: when the developer picks a design, she checks it against P32 to P39, fixes any
    failure, and says what she changed.
-8. She writes `.claude/handoff/DESIGN.md` (its sections as in the template), with `Status: agreed`
+8. (In `write-design.md`, in the same folder, which `SKILL.md` points to.) She writes
+   `.claude/handoff/DESIGN.md` (its sections as in the template), with `Status: agreed`
    once the developer has picked a design (`draft` before that, and `draft` until the design passes P32 to P39: item 49), and hands back
     to Ada.
 9. Standalone use: at her start she checks `CHECKPOINT.md`. A finished step is archived first

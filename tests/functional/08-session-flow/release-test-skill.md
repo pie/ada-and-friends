@@ -6,7 +6,7 @@
 - Asana: https://app.asana.com/0/0/1220741559487512/f/
 - Automate as: none (part A is a self-checking shell script; part B is five dry runs of the skill
   in a practice project, each with a self-checking after-script)
-- Last run: 2026-12-09, part A 0 failed (97 PASS; break-on-purpose as expected); part B dry runs not run; see the PR
+- Last run: 23 Dec 2026, part A 3 FAIL, all as on origin/main; part B not run (see the PR)
 
 Written by Tess from the brief (step 2, add/release-test-run), not from the change. Tess's release
 mode itself, and the report's contents, are checked in `09-roles/tess-release-mode.md`; that
@@ -278,11 +278,23 @@ for j in plugins/ada/.claude-plugin/plugin.json .claude-plugin/marketplace.json;
 done
 
 # Regression
+# Against a BASE from before the standards and design split (no standards-data there), the files it
+# changed or added are set aside: R is this checkout with those files as BASE has them.
+# 09-roles/design-and-standards-split.md checks their text.
+R=$REPO
+if [ ! -e "$B/plugins/ada/skills/standards-data" ]; then
+  R=$W/aside; mkdir "$R" && cp -R "$REPO/plugins" "$REPO/.github" "$R" || { echo "SETUP FAIL: can't copy $REPO"; exit 2; }
+  for f in skills/design/SKILL.md skills/design/write-design.md skills/standards/SKILL.md \
+    skills/standards-data/SKILL.md agents/bob.md agents/claudia.md; do
+    rm -f "$R/plugins/ada/$f"
+    [ ! -f "$B/plugins/ada/$f" ] || cp "$B/plugins/ada/$f" "$R/plugins/ada/$f"
+  done
+fi
 for d in plugins/ada/bin plugins/ada/templates/handoff plugins/ada/templates/repo/.github \
   plugins/ada/skills/begin plugins/ada/skills/pickup plugins/ada/skills/planning plugins/ada/skills/onboard \
   plugins/ada/skills/bughunt plugins/ada/skills/design plugins/ada/skills/standards plugins/ada/skills/standards-tests \
   plugins/ada/agents/bob.md plugins/ada/agents/claudia.md .github; do
-  t "regression: $d unchanged" diff -r "$B/$d" "$REPO/$d"
+  t "regression: $d unchanged" diff -r "$B/$d" "$R/$d"
 done
 for f in plugins/ada/templates/repo/.claude/team/PROJECT.md .claude/team/PROJECT.md; do
   gone=$(diff "$B/$f" "$REPO/$f" | grep '^<')

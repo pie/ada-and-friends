@@ -17,10 +17,11 @@ What it "stores" is files in *other* repos (the onboarded projects) and labels a
   only in `plugins/ada/.claude-plugin/plugin.json:3`; `marketplace.json` has none. The marketplace
   installs straight from `main` (`DEVELOPING.md:134-136`, `release.yml:4-5`).
 - **Skills** (`skills/*/SKILL.md`): `begin`, `pickup`, `bughunt`, `design`, `onboard` are
-  commands (`/ada:begin` etc.); `planning`, `standards`, `standards-tests`,
-  `standards-accessibility`, `efficiency` are loaded or preloaded, not commands
+  commands (`/ada:begin` etc.); `planning`, `standards`, `standards-data`,
+  `standards-tests`, `standards-accessibility`, `efficiency` are loaded or preloaded, not commands
   (`DEVELOPING.md`, Layout). `design` (Iris) runs in the main session, usually loaded by Ada from
-  `begin` or `planning`.
+  `begin` or `planning`. Its Write DESIGN.md steps are in `design/write-design.md`, read only when
+  needed.
 - **Agents** (`agents/*.md`): `bob`, `claudia`, `tess`, spawned as `ada:bob` etc.
   (`DEVELOPING.md:52`, `skills/begin/SKILL.md`, Direct Bob, Claudia and Tess). Each has a `tools:` allowlist
   (`agents/bob.md:6`, `agents/claudia.md:6`, `agents/tess.md:6`). Tess's also has `ToolSearch` and
@@ -50,8 +51,8 @@ State the scripts read and write, in an onboarded project:
 | `CHECKPOINT.md` `- Branch:` (the branch alone) and `- Worktree:` | Ada, at session end | `ada-worktree check` (`Branch:`), `ada-worktree list` (`Step:`); `/ada:begin` and `/ada:pickup` run `check` before reading the checkpoint |
 | `.claude/worktrees/<slug>/`: one git worktree per step, in the main checkout, git-ignored | `ada-worktree new` (from `/ada:begin` or `ada:planning`); removed by `ada-worktree remove` | git; `ada-worktree list`; Claude Code's `EnterWorktree` |
 | `.gitignore` lines (`.claude/handoff/`, `.claude/worktrees/`, local config) | `ada-onboard gitignore`; its `--list` is the list | `ada-worktree new`, which copies the lines that name a file into a new worktree |
-| `.claude/handoff/plan/DESIGN-<task id>.md` | Iris, in a plan: the only handoff design file she writes then, and `.claude/handoff/DESIGN.md` stays the template (`skills/design/SKILL.md`, Write DESIGN.md); the project's root `DESIGN.md` is written at agreement, as in a step | Ada, who copies it to `.claude/handoff/DESIGN.md` when a unit that names it is built (`skills/planning/SKILL.md`) |
-| `DESIGN.md` at the repo root: the project's design system, in the DESIGN.md format (spec `version: alpha`: YAML front matter tokens, then the spec's 8 `##` sections). Committed in the PR of the step that builds from the design | Iris, from `templates/DESIGN.md`, when a design is agreed: created if missing, else new tokens added; an existing token changed or removed only with the developer's yes, recorded in the handoff `DESIGN.md`. Linted with the version pinned in `skills/design/SKILL.md` (Write DESIGN.md) when `npx` is available | Iris first (Look first); Bob, Claudia and Tess for token values; `/ada:onboard` sets `Design guide: DESIGN.md` when it exists |
+| `.claude/handoff/plan/DESIGN-<task id>.md` | Iris, in a plan: the only handoff design file she writes then, and `.claude/handoff/DESIGN.md` stays the template (`skills/design/write-design.md`); the project's root `DESIGN.md` is written at agreement, as in a step | Ada, who copies it to `.claude/handoff/DESIGN.md` when a unit that names it is built (`skills/planning/SKILL.md`) |
+| `DESIGN.md` at the repo root: the project's design system, in the DESIGN.md format (spec `version: alpha`: YAML front matter tokens, then the spec's 8 `##` sections). Committed in the PR of the step that builds from the design | Iris, from `templates/DESIGN.md`, when a design is agreed: created if missing, else new tokens added; an existing token changed or removed only with the developer's yes, recorded in the handoff `DESIGN.md`. Linted with the version pinned in `skills/design/write-design.md` when `npx` is available | Iris first (Look first); Bob, Claudia and Tess for token values; `/ada:onboard` sets `Design guide: DESIGN.md` when it exists |
 | `.claude/handoff/archive/<name>/` | `ada-handoff-init --archive` / `--archive-plan` (`bin/ada-handoff-init:25-51`); `ada-worktree remove`, into the main checkout's, as `<YYYY-MM-DD>-<slug>/` | people |
 | `.claude/handoff/plan/PLAN.md` and `plan/<task>.md`, in the main checkout only (the first entry of `git worktree list --porcelain`, printed by `ada-worktree main`) | `ada-plan init` / `briefs` (`bin/ada-plan:58-64`, `225-248`); Ada adds "Building in `<worktree path>`; the live brief is there." under a unit's title when its build starts | `ada-plan`, `ada-brief submit`, `ada-handoff-init --archive-plan`, from any worktree |
 | `.claude/briefs/<task>.md`, `.claude/briefs/<epic>-plan.md` (committed) | `ada-brief submit` (`bin/ada-brief:1292-1330`) | `ada-brief status`/`body`/`submit` via `git show` and `git log` (`git_show()`, `bin/ada-brief:294-296`; `approved_version()`, `:463-467`; `since`, `:1437`) |
@@ -72,7 +73,7 @@ State the scripts read and write, in an onboarded project:
 
 The plugin has three hooks, registered in `hooks/hooks.json` (no change to a project's settings):
 two for compaction and a guard before each Bash command. It has no cron or webhooks, and a plugin
-has no install or update hook (`DEVELOPING.md:83`). Everything else runs because a skill tells Ada
+has no install or update hook (`DEVELOPING.md:84`). Everything else runs because a skill tells Ada
 to run a script, or a person runs it, or (in this repo only) a push to `main` runs the Release
 workflow.
 

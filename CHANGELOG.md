@@ -5,7 +5,9 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
-Nothing yet.
+- **Two long skills are split.** The data and boundaries rules (P24 to P28 and P41) are in a new
+  `standards-data` skill, preloaded into Bob and Claudia. Iris's steps for writing the two
+  `DESIGN.md` files are in `write-design.md`, which she reads when she needs them. No rule changes.
 
 ## 0.19.0, 18 Dec 2026
 

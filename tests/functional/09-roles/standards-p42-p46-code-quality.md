@@ -6,7 +6,7 @@
 - Asana: https://app.asana.com/1/100438094841948/project/100438094841951/task/1219916804023725
 - Automate as: none (part A is a self-checking shell script; parts B and C are dry runs of Bob and
   Claudia, each with a self-checking after-script)
-- Last run: 2026-12-02, part A passed (115 PASS, 0 failed) and failed as expected on the base (43 failed); parts B and C not run, see the PR
+- Last run: 23 Dec 2026, part A 29 FAIL, all as on origin/main; parts B and C not run (see the PR)
 
 Written by Tess from the brief (Unit A: Code-quality P rules), not from the change.
 
@@ -64,6 +64,7 @@ BASE_REPO=${BASE_REPO:-$REPO}
 BASE=${BASE:-$(git -C "$BASE_REPO" merge-base HEAD origin/next-release 2>/dev/null)}
 P=$REPO/plugins/ada
 S=$P/skills/standards/SKILL.md
+SD=$P/skills/standards-data/SKILL.md  # Data and boundaries (P24 to P28, P41), split out of S
 BOB=$P/agents/bob.md
 CL=$P/agents/claudia.md
 RR=$P/templates/handoff/REVIEW-REQUEST.md
@@ -77,6 +78,15 @@ mkdir "$W/base" "$W/r"
 git -C "$BASE_REPO" archive "$BASE" | tar -x -C "$W/base" || { echo "SETUP FAIL: can't export $BASE"; exit 2; }
 B=$W/base
 BS=$B/plugins/ada/skills/standards/SKILL.md
+BSD=$B/plugins/ada/skills/standards-data/SKILL.md  # not there in a base from before the split
+# rejoin <standards> <standards-data>: the two as one text, the section back at the end.
+rejoin() { cat "$1"; [ -s "$2" ] && { echo; awk '/^## Data and boundaries/{p=1} p' "$2"; }; return 0; }
+# Against a base from before the split, the pointer paragraph (the one naming
+# standards-accessibility), which the split changed, is left out on both sides.
+noptr() { awk 'BEGIN {RS = ""; ORS = "\n\n"} !/standards-accessibility/'; }
+if [ -s "$BSD" ]; then keep=cat; else keep=noptr; fi
+# skills_list <agent file>: its skills: list, without the standards-data line the split added
+skills_list() { sed -n '/^skills:/,/^---/p' "$1" | grep -vx '  - ada:standards-data'; }
 echo "info: base $BASE"
 fails=0
 t() { tn=$1; shift; if "$@" >/dev/null 2>&1; then echo "PASS $tn"; else echo "FAIL $tn"; fails=$((fails+1)); fi; }
@@ -105,8 +115,9 @@ headings() { grep -E '^#{1,3} ' "$1" | sed 's/[[:space:]]*$//'; }
 nums() { grep -rhoE '^\*\*P[0-9]+\.' "$1" | tr -dc '0-9\n' | sort; }
 # Scoped to skills/standards/SKILL.md, where this unit's rules live: a later unit may add rules
 # (P50 and up) to another skill, such as standards-accessibility, without failing this script.
-nums "$BS" > "$W/base-nums"
-nums "$S" > "$W/nums"
+rejoin "$BS" "$BSD" > "$W/base-rules"; rejoin "$S" "$SD" > "$W/now-rules"
+nums "$W/base-rules" > "$W/base-nums"
+nums "$W/now-rules" > "$W/nums"
 nums "$P/skills" > "$W/allnums"
 new=$(comm -13 "$W/base-nums" "$W/nums" | sort -n | tr '\n' ' ')
 gone=$(comm -23 "$W/base-nums" "$W/nums" | tr '\n' ' ')
@@ -256,7 +267,8 @@ done
 
 # Regression
 t "regression: every released rule number is still there" test -z "$gone"
-t "regression: standards skill: no released line removed or changed" sh -c "! diff '$BS' '$S' | grep -q '^<'"
+$keep < "$W/base-rules" > "$W/base-text"; $keep < "$W/now-rules" > "$W/now-text"
+t "regression: standards skill: no released line removed or changed" sh -c "test -s '$W/base-text' && ! diff '$W/base-text' '$W/now-text' | grep -q '^<'"
 t "regression: no rule list elsewhere ends at P41" \
   sh -c "! grep -rnE '(to|-|–|through|until) ?\`?P41\`?([^0-9]|\$)' '$REPO/plugins' '$REPO/README.md' '$REPO/DEVELOPING.md' '$REPO/.claude/team'"
 m=$(headings "$B/plugins/ada/templates/handoff/REVIEW-REQUEST.md" | while IFS= read -r l; do headings "$RR" | grep -Fxq -- "$l" || echo "$l"; done)
@@ -268,18 +280,30 @@ t "regression: every released check in claudia.md is still there" test -z "$m"
 for a in bob claudia; do
   af=$P/agents/$a.md; bf=$B/plugins/ada/agents/$a.md
   t "regression: $a.md tools: line unchanged" test "$(grep -m1 '^tools:' "$af")" = "$(grep -m1 '^tools:' "$bf")"
-  t "regression: $a.md skills: list unchanged" test "$(sed -n '/^skills:/,/^---/p' "$af")" = "$(sed -n '/^skills:/,/^---/p' "$bf")"
+  t "regression: $a.md skills: list unchanged" test "$(skills_list "$af")" = "$(skills_list "$bf")"
   m=$(awk '/^## Never/ {p=1; next} p && /^## / {exit} p && NF' "$bf" | while IFS= read -r l; do grep -Fxq -- "$l" "$af" || echo "$l"; done)
   t "regression: every Never line of the released $a.md is still there" test -z "$m"
   [ -n "$m" ] && printf '      missing: %s\n' "$m"
 done
+# Against a BASE from before the standards and design split (no standards-data there), the files it
+# changed or added are set aside: R is this checkout with those files as BASE has them.
+# 09-roles/design-and-standards-split.md checks their text.
+R=$REPO
+if [ ! -e "$B/plugins/ada/skills/standards-data" ]; then
+  R=$W/aside; mkdir "$R" && cp -R "$REPO/plugins" "$REPO/.github" "$R" || { echo "SETUP FAIL: can't copy $REPO"; exit 2; }
+  for f in skills/design/SKILL.md skills/design/write-design.md skills/standards/SKILL.md \
+    skills/standards-data/SKILL.md agents/bob.md agents/claudia.md; do
+    rm -f "$R/plugins/ada/$f"
+    [ ! -f "$B/plugins/ada/$f" ] || cp "$B/plugins/ada/$f" "$R/plugins/ada/$f"
+  done
+fi
 for d in plugins/ada/bin plugins/ada/agents/tess.md plugins/ada/templates/repo plugins/ada/templates/plan \
   plugins/ada/templates/DESIGN.md plugins/ada/extras .github; do
-  t "regression: $d unchanged (out of scope)" diff -r "$B/$d" "$REPO/$d"
+  t "regression: $d unchanged (out of scope)" diff -r "$B/$d" "$R/$d"
 done
 for d in "$B"/plugins/ada/skills/*/; do
   n=$(basename "$d"); [ "$n" = standards ] && continue
-  t "regression: skills/$n unchanged (out of scope)" diff -r "$d" "$P/skills/$n"
+  t "regression: skills/$n unchanged (out of scope)" diff -r "$d" "$R/plugins/ada/skills/$n"
 done
 for f in "$B"/plugins/ada/templates/handoff/*.md; do
   n=$(basename "$f"); [ "$n" = REVIEW-REQUEST.md ] && continue
