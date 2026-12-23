@@ -117,8 +117,8 @@ or `KG-<PROJECT>: <Client>: <what needs doing>` while there is no ID. `<PROJECT>
    - There is one: link it, and comment on it that the gap was seen again, with the PR. A linked
      card is not renamed, and nor is any other existing card.
    - There isn't: create the card in that section, named `KG-<PROJECT>: <what needs doing>`, then
-     rename it with its own ID in. Its description is the whole card text. Nothing goes in a
-     comment.
+     rename it `KG-<PROJECT>-<card ID>: <what needs doing>`, with its own ID. Its description is
+     the whole card text. Nothing goes in a comment.
 
    An entry that already has a card link never gets a second card.
 4. Once a gap has a card, new or linked, its full ID, `KG-<PROJECT>-<card ID>` (the card ID is
