@@ -48,6 +48,7 @@ State the scripts read and write, in an onboarded project:
 | `.claude/team/PROJECT.md` "Brief approval" section (`**Approvers:**`, `**Trusted:**`, optional `**Re-approval triggers:**`, optional `**Areas:** defaults kept (<name>, <date>)` (read only by `ada-onboard check`; `policy()` and `read_areas()` ignore it), optional areas table `\| Area \| Slug \| Approved by \|`; the repo template has the seven starter rows inside an HTML comment, where they are ignored) | the developer; `/ada:onboard` offers the starter table to edit and writes the agreed one out of the comment, or the `defaults kept` line when they keep one area; `/ada:begin` offers it once to a project with neither (`begin/approval.md`, The areas note) | `ada-brief` `policy()` (`bin/ada-brief:229-245`) reads Approvers and Trusted, and checks the optional areas table through `read_areas()`, which `areas` and `who <area>` read; `ada-onboard check` (`bin/ada-onboard:436-443`) reads the `defaults kept` line; Ada runs `ada-brief areas` and `who <area>...` (`skills/begin/approval.md`, Getting the brief approved; `design-step.md` for the design area's approvers) and reads the triggers (Amending an approved brief) |
 | `PROJECT.md` `**Branch from:**` / `**PR into:**` | the developer | `ada-plan` (`bin/ada-plan:75-93`, `111`); `ada-brief overlap` (`branches()`) |
 | `.claude/handoff/*.md` (BRIEF, BUILD-LOG, CHECKPOINT, DESIGN, FINDINGS, REVIEW-*, TEST-*), one set per checkout: the main checkout and each step's worktree | `ada-handoff-init` copies; roles fill (DESIGN: Iris) | the roles (DESIGN only when it says `Status: agreed`) |
+| `BUILD-LOG.md` Known gaps entries (the layout is in `templates/handoff/BUILD-LOG.md`, and nowhere else) and `PROJECT.md` `**Known gap cards go in:**` (Asana project and section) and `**Known gap prefix:**` (the `<PROJECT>` in card names, `KG-<PROJECT>-<card ID>`) | whoever finds a gap; the `Source:` URL, the `Card:` line and the full ID in place of `KG-n` by Ada at the PR gate. The prefix line: onboarding, or Ada at the PR gate when it is missing. The `Known gap cards go in:` line: the developer, at onboarding, or Ada when it and a "Known issues live in" project are both missing | Claudia (`agents/claudia.md`, item 16); Ada (`pr-gate.md`, Known gap cards); no script |
 | `CHECKPOINT.md` `- Branch:` (the branch alone) and `- Worktree:` | Ada, at session end | `ada-worktree check` (`Branch:`), `ada-worktree list` (`Step:`); `/ada:begin` and `/ada:pickup` run `check` before reading the checkpoint |
 | `.claude/worktrees/<slug>/`: one git worktree per step, in the main checkout, git-ignored | `ada-worktree new` (from `/ada:begin` or `ada:planning`); removed by `ada-worktree remove` | git; `ada-worktree list`; Claude Code's `EnterWorktree` |
 | `.gitignore` lines (`.claude/handoff/`, `.claude/worktrees/`, local config) | `ada-onboard gitignore`; its `--list` is the list | `ada-worktree new`, which copies the lines that name a file into a new worktree |
@@ -205,7 +206,9 @@ them, to keep Ada's context small):
    (Commits and credit; a product's knowledge-base entry in Ada's own commit), push, `PR.md` from
    the PR template including the `## Squash commit` section (`## Built`'s `Knowledge base:` line
    filled for a product with a knowledge base folder, deleted otherwise), then
-   `gh pr create` or `ada-brief ready "<title>" .claude/handoff/PR.md` if a draft PR exists.
+   `gh pr create` or `ada-brief ready "<title>" .claude/handoff/PR.md` if a draft PR exists; then
+   one Asana card per known gap, or a link to an open one, with the links added to `BUILD-LOG.md`
+   and the PR (Known gap cards).
    Nobody on the team merges.
 
 **`/ada:pickup`** (`skills/pickup/SKILL.md`) runs begin's Session start, `ada-worktree check` before

@@ -5,6 +5,15 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
+- **Every known gap becomes an Asana card, in one layout.** `BUILD-LOG.md`'s Known gaps section now
+  gives seven headings and the rules for an entry, so a person or an agent can work from the card
+  alone. When the PR opens, Ada creates one card per gap without asking, or links an open card for
+  the same gap, and adds the links to the PR. A new card is named
+  `KG-<PROJECT>-<card ID>: <what needs doing>`, and that ID replaces the temporary `KG-n` in the
+  build log and the PR. Claudia checks the entries. Cards go where `PROJECT.md`'s new
+  `Known gap cards go in:` line says, and `/ada:onboard` asks for it. Without the line, they go to
+  the `Backlog` section of the known-issues project. `<PROJECT>` is a short code on a new
+  `Known gap prefix:` line, which `/ada:onboard`, or Ada at the PR gate, fills in without asking.
 - **Two long skills are split.** The data and boundaries rules (P24 to P28 and P41) are in a new
   `standards-data` skill, preloaded into Bob and Claudia. Iris's steps for writing the two
   `DESIGN.md` files are in `write-design.md`, which she reads when she needs them. No rule changes.

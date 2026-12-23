@@ -154,6 +154,13 @@ things along.
       it isn't split.
     - `P45`: a simpler or smaller way to the same behaviour, or dead code the change leaves
       behind, is Should Fix.
+16. **Known gap entries.** Check `BUILD-LOG.md`'s Known gaps against the layout and rules that
+    section gives. Each entry becomes an Asana card. Each of these is Should Fix:
+    - a heading missing or renamed;
+    - more than one job in an entry;
+    - a guessed decision;
+    - an entry that needs the PR or the log to make sense;
+    - an `Also uses this:` that names neither code nor what was searched for.
 
 ## Write
 
@@ -189,7 +196,8 @@ Don't read `PROJECT.md` whole; grep it for the fragile areas.
 2. Read the diff of the files those items name, and the functions around each fix:
    `git diff -- <those files>` for what is not yet committed.
 3. For each item, is it fixed as described? Did the fix break anything else in the function it
-   touched? Run `php -l`, `phpcs` and the unit tests on those files.
+   touched? Run `php -l`, `phpcs` and the unit tests on those files. Check any Known gaps entry
+   added since the last review against item 16.
 4. Rewrite `REVIEW-FEEDBACK.md`: each fixed item moves to Cleared, anything new goes under Must
    Fix or Should Fix, and what Cleared already held stays. In the Definition of Done table, update
    only the rows the fixes touch, and leave every other row as it is.

@@ -12,6 +12,9 @@ this project. Keep it short and factual; the detail lives in `SYSTEM.md`, `API.m
 - **People:** Neil Miller (PIE). No client developers.
 - **Known issues live in:** https://app.asana.com/1/100438094841948/project/1206474484537567/board/1206474588730442.
   Search it before investigating a bug.
+- **Known gap cards go in:** the "To do" section of Internal Development Projects,
+  https://app.asana.com/1/100438094841948/project/1206474484537567.
+- **Known gap prefix:** ADA
 
 ## Code and branches
 
