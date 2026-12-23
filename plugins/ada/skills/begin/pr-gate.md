@@ -91,9 +91,49 @@ both say `Ready for PR: YES`.
    - If the PR isn't linked to its Asana task yet (the task has no attachment whose URL is the
      PR), ask the developer to paste the PR's URL into the task's Apps, GitHub, "Add GitHub pull
      request".
+   - Make the known gap cards and add their links (**Known gap cards**, below).
 6. Write `CHECKPOINT.md`.
 
 The PR is the gate. Nothing is merged by this team.
+
+## Known gap cards
+
+Once the PR is open, each entry under Known gaps in `BUILD-LOG.md`, laid out as that section says,
+becomes an Asana card. Make the cards without asking, one card per entry.
+
+A card is named `KG-<PROJECT>-<card ID>: <what needs doing>`. Where the project's other cards put
+the client's name in, it follows the ID: `KG-<PROJECT>-<card ID>: <Client>: <what needs doing>`,
+or `KG-<PROJECT>: <Client>: <what needs doing>` while there is no ID. `<PROJECT>` is the code on
+`PROJECT.md`'s `Known gap prefix:` line. Without the line, pick a short code for the project,
+2 to 8 capital letters and no digits, without asking, add `- **Known gap prefix:** <code>` to
+`PROJECT.md`, commit it (your trailer) and push.
+
+1. Put the PR's URL in each entry's `Source:`. Without `gh`, do this once the developer gives you
+   the URL.
+2. Find where cards go: `PROJECT.md`'s `Known gap cards go in:` line. Without the line, the
+   `Backlog` section of the "Known issues live in" project. With neither, ask the developer, add
+   the line to `PROJECT.md`, commit it (your trailer) and push.
+3. For each entry with no card link, search that project for an open card for the same gap.
+   - There is one: link it, and comment on it that the gap was seen again, with the PR. A linked
+     card is not renamed, and nor is any other existing card.
+   - There isn't: create the card in that section, named `KG-<PROJECT>: <what needs doing>`, then
+     rename it with its own ID in. Its description is the whole card text. Nothing goes in a
+     comment.
+
+   An entry that already has a card link never gets a second card.
+4. Once a gap has a card, new or linked, its full ID, `KG-<PROJECT>-<card ID>` (the card ID is
+   the task's ID in its link), replaces `KG-n` on the entry's heading. Write each link on its
+   entry's `Card:` line, and in the PR's Known gaps section: one line per gap, with its ID, what it
+   is and the card link. Outside the Known gaps lines, name a gap by what it is. Edit the PR's
+   current description, so a block the Asana app added is kept. Read it with
+   `gh api repos/{owner}/{repo}/pulls/<number> -q .body`, change only those lines, and write it
+   back with `gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -F body=@<file>`. Without `gh`,
+   give the developer the lines to paste.
+5. Without Asana tools, or when a call fails, give the developer the name and text of each card
+   you couldn't make, to paste: `KG-<PROJECT>: <what needs doing>`, for them to add the card's ID
+   to. The entry keeps its `KG-n`, and its PR line says `no card yet`. An entry that already has a
+   card link still gets its full ID. If only the rename fails, the card stands: link it, use its
+   full ID, and give the developer the new name. The PR isn't held up.
 
 ## Commits and credit
 

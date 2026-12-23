@@ -5,7 +5,15 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
-Nothing yet.
+- **Every known gap becomes an Asana card, in one layout.** `BUILD-LOG.md`'s Known gaps section now
+  gives seven headings and the rules for an entry, so a person or an agent can work from the card
+  alone. When the PR opens, Ada creates one card per gap without asking, or links an open card for
+  the same gap, and adds the links to the PR. A new card is named
+  `KG-<PROJECT>-<card ID>: <what needs doing>`, and that ID replaces the temporary `KG-n` in the
+  build log and the PR. Claudia checks the entries. Cards go where `PROJECT.md`'s new
+  `Known gap cards go in:` line says, and `/ada:onboard` asks for it. Without the line, they go to
+  the `Backlog` section of the known-issues project. `<PROJECT>` is a short code on a new
+  `Known gap prefix:` line, which `/ada:onboard`, or Ada at the PR gate, fills in without asking.
 
 ## 0.19.0, 18 Dec 2026
 
