@@ -9,7 +9,7 @@
 - Automate as: none (part A and the setup script's check are self-checking shell scripts; parts B
   and C are dry runs with `claude --plugin-dir` in scratch repos, each with a self-checking
   after-script)
-- Last run: 18 Nov 2026, Part A 0 failed (74 passed, after amendment 9 and its seven A9 checks); Parts B and C not re-run (see the PR)
+- Last run: 23 Dec 2026, setup-script check 0 failed (18 passed); 18 Nov 2026, Part A 0 failed (74 passed, after amendment 9 and its seven A9 checks); Parts B and C not re-run (see the PR)
 
 > **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
 
@@ -297,7 +297,7 @@ make_repo() { # make_repo <dir> <kind line> <knowledge base line>
 - **What it is:** a made-up WooCommerce add-on, for a dry run of the ada plugin. Not real.
 $2
 $3
-- **Known issues live in:** the Asana project 1299999999999300 (a dry run: it doesn't exist), the same as `config.json`'s `asana.projectGid`.
+- **Known issues live in:** the Asana project 1299999999999300 (a dry run: it doesn't exist), the same as \`config.json\`'s \`asana.projectGid\`.
 
 ## Code and branches
 
