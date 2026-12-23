@@ -221,10 +221,11 @@ them. Each is `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<script>"`. The compaction hook
 | `begin` | `/ada:begin` | Ada's playbook: session start, brief, approval, roles, PR gate |
 | `pickup` | `/ada:pickup` | Resume from `CHECKPOINT.md` |
 | `bughunt` | `/ada:bughunt` | Grace's read-only investigation; writes `FINDINGS.md`, and in a product, for every hunt, a knowledge-base entry (and `INDEX.md` for a new one) in the main checkout, uncommitted |
-| `design` | `/ada:design` | Usually loaded by Ada from `begin` (or `planning`) when the design test passes. Iris designs on a Design artifact (Artifact `quickstart`, intent `design`) in the main session; writes `.claude/handoff/DESIGN.md`, or in a plan only `plan/DESIGN-<task id>.md`, and creates or updates the project's root `DESIGN.md` (linted with the version pinned in the skill) |
+| `design` | `/ada:design` | Usually loaded by Ada from `begin` (or `planning`) when the design test passes. Iris designs on a Design artifact (Artifact `quickstart`, intent `design`) in the main session; writes `.claude/handoff/DESIGN.md`, or in a plan only `plan/DESIGN-<task id>.md`, and creates or updates the project's root `DESIGN.md` (linted with the version pinned in the skill's `write-design.md`) |
 | `onboard` | `/ada:onboard` | Set a repo up; drafts the knowledge files |
 | `planning` | loaded by Ada | Work too big for one PR |
-| `standards` | preloaded (Bob, Claudia) | P rules except P29, P32-P39 and P50-P61 |
+| `standards` | preloaded (Bob, Claudia) | P rules except P24-P29, P32-P39, P41 and P50-P61 |
+| `standards-data` | preloaded (Bob, Claudia) | P24-P28 and P41, data and boundaries |
 | `standards-tests` | preloaded (all three) | P29 |
 | `standards-accessibility` | preloaded (Bob, Claudia); Iris loads it first | P32-P39, WCAG 2.2 AA visual rules; P50-P61, forms, states, interactions and loading |
 | `efficiency` | preloaded; Ada loads it | Context and token discipline |
