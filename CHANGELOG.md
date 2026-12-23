@@ -5,6 +5,10 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.20.0, 23 Dec 2026
+
 - **Every known gap becomes an Asana card, in one layout.** `BUILD-LOG.md`'s Known gaps section now
   gives seven headings and the rules for an entry, so a person or an agent can work from the card
   alone. When the PR opens, Ada creates one card per gap without asking, or links an open card for
