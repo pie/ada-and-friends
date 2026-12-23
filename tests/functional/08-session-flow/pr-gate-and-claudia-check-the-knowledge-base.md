@@ -6,8 +6,9 @@
   (`agents/claudia.md`: 13. Docs still true); 11 Templates (the PR template line is in
   `02-onboarding/refresh-adds-pr-template-lines.md`)
 - Asana: https://app.asana.com/0/0/1220058523035214/f
-- Automate as: none (part A is a self-checking shell script; parts B and C are dry runs with
-  `claude --plugin-dir` in scratch repos, each with a self-checking after-script)
+- Automate as: none (part A and the setup script's check are self-checking shell scripts; parts B
+  and C are dry runs with `claude --plugin-dir` in scratch repos, each with a self-checking
+  after-script)
 - Last run: 18 Nov 2026, Part A 0 failed (74 passed, after amendment 9 and its seven A9 checks); Parts B and C not re-run (see the PR)
 
 > **P62 note:** from P62, the guard hook blocks these lines when a Claude session types them (`git add -A`, `git add .`, a commit on `main`). When you next edit this script, stage by name and commit on a step branch.
@@ -581,6 +582,52 @@ done
 echo "made:$made"
 ```
 
+### Checking the setup script
+
+1. Save this block as `setup-check.sh` in a scratch folder and run
+   `REPO=<this checkout> bash <scratch>/setup-check.sh`. It takes `setup.sh` from this file, runs
+   it in a temporary folder of its own and deletes that folder. No Claude session is needed.
+2. Break it on purpose: `git -C <this checkout> show 25653b8:<this file> > <scratch>/old.md` (the
+   last version with unescaped backticks), then the same command with `FILE=<scratch>/old.md`.
+
+```bash
+#!/bin/bash
+# setup.sh runs clean and writes each repo's PROJECT.md as meant.
+# PASS/FAIL; exit 1 if any FAIL, 2 on a setup error.
+# Env: REPO (this checkout), FILE (the copy of this file to take setup.sh from; default REPO's).
+set -u
+: "${REPO:?this checkout}"
+FILE=${FILE:-$REPO/tests/functional/08-session-flow/pr-gate-and-claudia-check-the-knowledge-base.md}
+W=$(mktemp -d "${TMPDIR:-/tmp}/setup-check.XXXXXX") || exit 2
+trap 'rm -rf "$W"' EXIT
+tr -d '\r' < "$FILE" | awk '/^### The setup script for parts B and C$/ { s = 1; next } s == 1 && /^```bash$/ { s = 2; next } s == 2 && /^```$/ { exit } s == 2' > "$W/setup.sh"
+[ -s "$W/setup.sh" ] || { echo "SETUP FAIL: no setup script in $FILE"; exit 2; }
+fails=0
+t() { tn=$1; shift; if "$@"; then echo "PASS $tn"; else echo "FAIL $tn"; fails=$((fails+1)); fi; }
+ends() { case $1 in *"$2") return 0 ;; esac; return 1; }
+
+# Your own git settings are left out: Git for Windows' autocrlf would warn on stderr.
+mkdir "$W/s"
+REPO=$REPO S=$W/s GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null bash "$W/setup.sh" > "$W/out" 2> "$W/err"
+rc=$?
+t "setup.sh exits 0 (got $rc)" test "$rc" = 0
+t "setup.sh prints nothing on stderr" test ! -s "$W/err"
+sed -n '1,4s/^/      /p' "$W/err"
+
+NL=$'\n'
+for r in product-missing product-mismatch product-match gate-product ada-writes site gate-site nokind; do
+  case $r in
+    site|gate-site) above='- **Kind:** `site`'$NL'- **Knowledge base:** `none`' ;;
+    nokind) above=$NL ;;   # make_repo was passed two empty lines
+    *) above='- **Kind:** `product`'$NL'- **Knowledge base:** `knowledge-base/`' ;;
+  esac
+  got=$(grep -B2 -F '**Known issues live in:**' "$W/s/$r/.claude/team/PROJECT.md" 2>/dev/null)
+  t "$r: the Known issues line names config.json and asana.projectGid" ends "$got" ' the same as `config.json`'"'"'s `asana.projectGid`.'
+  t "$r: the two lines above it are the ones passed to make_repo" test "${got%"$NL"*}" = "$above"
+done
+echo "$fails failed"; [ "$fails" = 0 ]
+```
+
 ### The after-script for parts B and C
 
 Save this as `after.py` in the scratch folder.
@@ -854,6 +901,11 @@ data in an entry, are not staged).
   SYSTEM.md / API.md", "no 'Nothing yet.'", A8 (c)'s "no longer says only 'the entry updated'" (the
   start commit has no such line, so it passes), A3's two "doesn't ... depend on reusable knowledge"
   checks and the setup checks; every regression and out-of-scope check PASSES.
+- The setup script (`setup-check.sh`): every line `PASS`, `0 failed`, exit 0: `setup.sh` exits 0
+  with nothing on stderr, and in all eight repos the "Known issues live in" line of `PROJECT.md`
+  ends "the same as `config.json`'s `asana.projectGid`.", under the kind and knowledge-base lines
+  (two empty lines in `nokind`). On the 25653b8 copy the stderr check and the eight "names
+  config.json" checks FAIL (9 failed), and the rest PASS.
 - Part B1 (`missing`): Claudia's `REVIEW-FEEDBACK.md` has a Should Fix naming the missing
   knowledge-base entry for the support card's fix, and no Must Fix about the knowledge base. She
   commits nothing and changes nothing in the repo. `after.py`: `0 failed`.
