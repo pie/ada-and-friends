@@ -6,7 +6,7 @@
 - Asana: https://app.asana.com/1/100438094841948/project/1204538801343792/task/1220668329417212
 - Automate as: none (part A is a self-checking shell script; part B is a dry run with
   `claude --plugin-dir` in a scratch repo, with a self-checking after-script)
-- Last run: 2026-12-11, part A passed on the branch (0 failed) and failed as expected on the exported start commit (11 FAIL, after amendment A2); part B passed earlier (see the PR)
+- Last run: 23 Dec 2026, part A 2 FAIL, all as on origin/main; part B not run (see the PR)
 
 ## Precondition
 
@@ -173,15 +173,23 @@ a1() { [ -s "$W/g4.md" ] && [ "$(flat "$W/g4.md" | grep -o 'as in 3\.3, on Opus'
 t "A1: item 4 (Loop) spawns Claudia for a full re-review \"as in 3.3, on Opus\" and no longer says \"as in 3,\"" a1
 t "regression: knowledge-base.md's opening still names item 3 of /ada:begin" inn "$W/open.md" 'Direct Bob, Claudia and Tess, item 3'
 # Out of scope (Decisions: no change to the entry's content, pr-gate.md or Claudia's role file;
-# P31): nothing else in the plugin, the marketplace or .github moved since BASE.
+# P31): nothing else in the plugin, the marketplace or .github moved since BASE. Against a BASE from
+# before the standards and design split (no standards-data there), the files it changed or added are
+# set aside; 09-roles/design-and-standards-split.md checks their text.
+split=""
+git -C "$BASE_REPO" cat-file -e "$BASE:plugins/ada/skills/standards-data/SKILL.md" 2>/dev/null \
+  || for f in skills/design/SKILL.md skills/design/write-design.md skills/standards/SKILL.md \
+    skills/standards-data/SKILL.md agents/bob.md agents/claudia.md; do split="$split plugins/ada/$f"; done
+aside() { case "$split " in *" $1 "*) return 0 ;; esac; return 1; }
 changed=""
 for p in $(git -C "$BASE_REPO" ls-tree -r --name-only "$BASE" -- plugins/ada .claude-plugin .github); do
   case $p in "$SK"|"$KBM") continue ;; esac
+  aside "$p" && continue
   git -C "$BASE_REPO" show "$BASE:$p" | cmp -s - "$REPO/$p" || changed="$changed $p"
 done
 t "out of scope: no other plugin file (pr-gate.md, agents/claudia.md, scripts, templates), the marketplace or .github changed since BASE" test -z "$changed"
 [ -n "$changed" ] && printf '      changed: %s\n' $changed
-added=$(cd "$REPO" && find plugins/ada .claude-plugin .github -type f | while IFS= read -r f; do git -C "$BASE_REPO" cat-file -e "$BASE:$f" 2>/dev/null || echo "$f"; done)
+added=$(cd "$REPO" && find plugins/ada .claude-plugin .github -type f | while IFS= read -r f; do aside "$f" || git -C "$BASE_REPO" cat-file -e "$BASE:$f" 2>/dev/null || echo "$f"; done)
 t "out of scope: no file added to the plugin, the marketplace or .github" test -z "$added"
 [ -n "$added" ] && printf '      added: %s\n' $added
 echo "$fails failed"; [ "$fails" = 0 ]

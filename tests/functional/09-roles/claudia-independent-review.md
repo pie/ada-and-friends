@@ -7,7 +7,7 @@
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1219903522679676
 - Automate as: none (part A is a self-checking shell script; parts B and C are dry runs of Claudia
   and Bob, each with a self-checking after-script)
-- Last run: 2026-12-09, part A with the 9 Dec Tess lines: on the build 0 failed, on the step's last commit (before Tess's change) 6 failed and on the base export 30 failed (as expected); parts B and C not yet run, see the PR
+- Last run: 23 Dec 2026, part A 2 FAIL, all as on origin/main; parts B and C not run (see the PR)
 
 Written by Tess from the brief (Unit D: Independent Claudia review), not from the change.
 
@@ -268,7 +268,9 @@ m=$(grep -oE '^[0-9]+\. \*\*[^*]+\*\*' "$BCL" | sed 's/^[0-9]*\. //' | while IFS
 t "regression: every released check in claudia.md is still there" test -z "$m"
 [ -n "$m" ] && printf '      missing: %s\n' "$m"
 t "regression: claudia.md tools: line unchanged" test "$(grep -m1 '^tools:' "$CL")" = "$(grep -m1 '^tools:' "$BCL")"
-t "regression: claudia.md skills: list unchanged" test "$(sed -n '/^skills:/,/^---/p' "$CL")" = "$(sed -n '/^skills:/,/^---/p' "$BCL")"
+# skills_list <agent file>: its skills: list, without the standards-data line a later unit added
+skills_list() { sed -n '/^skills:/,/^---/p' "$1" | grep -vx '  - ada:standards-data'; }
+t "regression: claudia.md skills: list unchanged" test "$(skills_list "$CL")" = "$(skills_list "$BCL")"
 m=$(awk '/^## Never/ {p=1; next} p && /^## / {exit} p && NF' "$BCL" | while IFS= read -r l; do grep -Fxq -- "$l" "$CL" || echo "$l"; done)
 t "regression: every Never line of the released claudia.md is still there" test -z "$m"
 [ -n "$m" ] && printf '      missing: %s\n' "$m"
@@ -293,13 +295,25 @@ for f in "$B"/plugins/ada/templates/handoff/*.md; do
   n=$(basename "$f"); [ "$n" = REVIEW-FEEDBACK.md ] && continue
   t "regression: templates/handoff/$n unchanged" cmp -s "$f" "$P/templates/handoff/$n"
 done
+# Against a BASE from before the standards and design split (no standards-data there), the files it
+# changed or added are set aside: R is this checkout with those files as BASE has them.
+# 09-roles/design-and-standards-split.md checks their text.
+R=$REPO
+if [ ! -e "$B/plugins/ada/skills/standards-data" ]; then
+  R=$W/aside; mkdir "$R" && cp -R "$REPO/plugins" "$REPO/.github" "$R" || { echo "SETUP FAIL: can't copy $REPO"; exit 2; }
+  for f in skills/design/SKILL.md skills/design/write-design.md skills/standards/SKILL.md \
+    skills/standards-data/SKILL.md agents/bob.md agents/claudia.md; do
+    rm -f "$R/plugins/ada/$f"
+    [ ! -f "$B/plugins/ada/$f" ] || cp "$B/plugins/ada/$f" "$R/plugins/ada/$f"
+  done
+fi
 for d in plugins/ada/bin plugins/ada/templates/repo plugins/ada/templates/plan plugins/ada/templates/DESIGN.md \
   plugins/ada/extras .github; do
-  t "regression: $d unchanged (out of scope)" diff -r "$B/$d" "$REPO/$d"
+  t "regression: $d unchanged (out of scope)" diff -r "$B/$d" "$R/$d"
 done
 for d in "$B"/plugins/ada/skills/*/; do
   n=$(basename "$d"); case $n in begin|pickup) continue ;; esac
-  t "regression: skills/$n unchanged (out of scope)" diff -r "$d" "$P/skills/$n"
+  t "regression: skills/$n unchanged (out of scope)" diff -r "$d" "$R/plugins/ada/skills/$n"
 done
 echo "$fails failed"; [ "$fails" = 0 ]
 ```

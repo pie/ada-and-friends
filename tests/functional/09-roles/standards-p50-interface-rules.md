@@ -6,7 +6,7 @@
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1219916805358331
 - Automate as: none (part A is a self-checking shell script; part B is a dry run of Claudia with a
   self-checking after-script; part C is read by a person)
-- Last run: 2026-12-09, part A passed (270 PASS, 0 failed, DESC_MAX 379; broken run on origin/next-release: 90 failed, exit 1); parts B and C not run (see the PR)
+- Last run: 23 Dec 2026, part A 59 FAIL, all as on origin/main; parts B and C not run (see the PR)
 
 Written by Tess from the brief (Unit B: Forms, states and interactions P rules), not from the
 change. Updated 9 Dec for the PR #84 review round (REVIEW-FEEDBACK items 1 to 9, agreed in the
@@ -230,7 +230,8 @@ title=$(grep -m1 '^# ' "$A")
 t "DoD2: title widened to interface ($title)" txt_has "$title" 'interface'
 t "DoD2: name: standards-accessibility as released" test "$(fm "$A" | grep '^name:')" = "$(fm "$BA" | grep '^name:')"
 t "DoD2: user-invocable: false as released" test "$(fm "$A" | grep '^user-invocable:')" = "$(fm "$BA" | grep '^user-invocable:')"
-t "DoD2: no new skill (the skills folders are as released)" test "$(ls "$P/skills")" = "$(ls "$BP/skills")"
+# standards-data was split out of standards later (task 1221321875751200): left out on both sides.
+t "DoD2: no new skill (the skills folders are as released)" test "$(ls "$P/skills" | grep -vx standards-data)" = "$(ls "$BP/skills" | grep -vx standards-data)"
 
 # DoD 3: Claudia checks the new rules on forms and screens, beside her P32 to P39 check
 section_of "Check, in this order" "$CL" > "$W/chk"
@@ -461,7 +462,12 @@ head -n "$(wc -l < "$W/btail" | tr -d ' ')" "$W/ntail" > "$W/ntail-head"
 t "regression: P32 to P39 (## Contrast to the end of P39) as released, with anything new after them" \
   sh -c "test -s '$W/btail' && cmp -s '$W/btail' '$W/ntail-head'"
 noptr() { awk 'BEGIN {RS = ""; ORS = "\n\n"} !/standards-accessibility/' "$1"; }
-noptr "$ST" > "$W/st-now"; noptr "$BP/skills/standards/SKILL.md" > "$W/st-base"
+# The Data and boundaries section moved to standards-data: put it back at the end before comparing.
+rejoin() { cat "$1"; [ -s "$2" ] && { echo; awk '/^## Data and boundaries/{p=1} p' "$2"; }; return 0; }
+rejoin "$ST" "$P/skills/standards-data/SKILL.md" > "$W/st-now-all"; noptr "$W/st-now-all" > "$W/st-now"
+rejoin "$BP/skills/standards/SKILL.md" "$BP/skills/standards-data/SKILL.md" > "$W/st-base-all"; noptr "$W/st-base-all" > "$W/st-base"
+# skills_list <agent file>: its skills: list, without the standards-data line the split added
+skills_list() { sed -n '/^skills:/,/^---/p' "$1" | grep -vx '  - ada:standards-data'; }
 t "regression: standards/SKILL.md unchanged outside its pointer paragraph" cmp -s "$W/st-base" "$W/st-now"
 m=$(grep -oE '^[0-9]+\. \*\*[^*]+\*\*' "$BP/agents/claudia.md" | sed 's/^[0-9]*\. //' | while IFS= read -r l; do grep -Fq -- "$l" "$W/chk" || echo "$l"; done)
 t "regression: every released check in claudia.md is still there" test -z "$m"
@@ -469,7 +475,7 @@ t "regression: every released check in claudia.md is still there" test -z "$m"
 for a in bob claudia; do
   af=$P/agents/$a.md; bf=$BP/agents/$a.md
   t "regression: $a.md tools: line unchanged" test "$(grep -m1 '^tools:' "$af")" = "$(grep -m1 '^tools:' "$bf")"
-  t "regression: $a.md skills: list unchanged" test "$(sed -n '/^skills:/,/^---/p' "$af")" = "$(sed -n '/^skills:/,/^---/p' "$bf")"
+  t "regression: $a.md skills: list unchanged" test "$(skills_list "$af")" = "$(skills_list "$bf")"
   t "regression: $a.md still preloads ada:standards-accessibility" sh -c "sed -n '/^skills:/,/^---/p' '$af' | grep -q 'ada:standards-accessibility'"
   m=$(awk '/^## Never/ {p=1; next} p && /^## / {exit} p && NF' "$bf" | while IFS= read -r l; do grep -Fxq -- "$l" "$af" || echo "$l"; done)
   t "regression: every Never line of the released $a.md is still there" test -z "$m"
@@ -481,7 +487,7 @@ for lead in '**Offer a design step when' "**Don't offer it when:**" "**If you're
     t "regression: the design test's '$lead' paragraph is word for word in $f" sh -c "test -n \"\$1\" && test \"\$(grep -cF -- \"\$1\" '$P/$f')\" = 1" _ "$line"
   done
 done
-only_test_line() { diff -r "$1" "$2" | grep -E '^[<>]|^Only in' | grep -vF "**Don't offer it when:**" | grep -q . && return 1; return 0; }
+only_test_line() { diff -r "$1" "$2" | grep -E '^[<>]|^Only in' | grep -vF "**Don't offer it when:**" | grep -vxE '[<>]   - ada:standards-data' | grep -q . && return 1; return 0; }
 for d in agents/bob.md agents/tess.md skills/begin; do
   t "regression: $d as released, but for the 'Don't offer it when' line, if at all" only_test_line "$BP/$d" "$P/$d"
 done

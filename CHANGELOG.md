@@ -14,6 +14,9 @@ Releasing in DEVELOPING.md).
   `Known gap cards go in:` line says, and `/ada:onboard` asks for it. Without the line, they go to
   the `Backlog` section of the known-issues project. `<PROJECT>` is a short code on a new
   `Known gap prefix:` line, which `/ada:onboard`, or Ada at the PR gate, fills in without asking.
+- **Two long skills are split.** The data and boundaries rules (P24 to P28 and P41) are in a new
+  `standards-data` skill, preloaded into Bob and Claudia. Iris's steps for writing the two
+  `DESIGN.md` files are in `write-design.md`, which she reads when she needs them. No rule changes.
 
 ## 0.19.0, 18 Dec 2026
 
