@@ -5,7 +5,7 @@
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1221795653280519
 - Automate as: none (Part A is a self-checking shell script; Parts B to E are dry runs with
   `claude --plugin-dir`, B to D with a self-checking after-script)
-- Last run: 23 Dec 2026: part A 0 failed (99 passed with `PRIVATE_NAMES`, 97 without); part C `gate` 0 failed; part B passed before the change to card names; other C modes, D and E not run; see the PR
+- Last run: 23 Dec 2026, part A 0 failed (without `PRIVATE_NAMES`); other parts not re-run (see the PR)
 
 ## Precondition
 

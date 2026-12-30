@@ -2,7 +2,7 @@
 
 - Area: 09 Roles (the P rules Bob builds to and Claudia reviews against)
 - Automate as: none (part A is a self-checking shell script; part B is read by a person)
-- Last run: 23 Dec 2026, part A 1 FAIL, all as on origin/main; part B not run (see the PR)
+- Last run: 23 Dec 2026, part A 2 FAIL, as on origin/next-release; part B not run (see the PR)
 
 ## Precondition
 

@@ -36,6 +36,7 @@ plugins/ada/
   skills/design/                  Iris, the designer (/ada:design); usually loaded by /ada:begin
   skills/onboard/                 set a repo up for the team (/ada:onboard)
   skills/release-test/            Tess runs every test against the release branch, before the release PR (/ada:release-test)
+  skills/check-pr/                Ada, Claudia and Tess check a PR the team didn't build (/ada:check-pr); review.md and testing.md are the roles' instructions for it
   skills/planning/                Ada's playbook for work too big for one PR, loaded only then, not a command
   skills/standards/               the PIE rules (P1 onwards), preloaded into Bob and Claudia, not a command
   skills/standards-data/          P24-P28 and P41, data and boundaries, preloaded into Bob and Claudia, not a command
@@ -49,6 +50,7 @@ plugins/ada/
   templates/handoff/              the files the roles hand over through
   templates/plan/                 the plan, for work too big for one PR
   templates/release/              the release run's report, copied by /ada:release-test (not by ada-handoff-init)
+  templates/check-pr/             the report /ada:check-pr writes, PR-CHECK.md (not copied by ada-handoff-init)
   templates/repo/                 copied into a project by /ada:onboard, including PROJECT.md
 ```
 
