@@ -5,6 +5,10 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.21.0, 30 Dec 2026
+
 - **Check someone else's PR with `/ada:check-pr`.** Give it a PR link or number, and a commit if you
   want the PR as it stood there. Claudia reviews the change and searches the whole project for what
   it breaks, Tess runs the tests, and Ada gives a verdict with evidence: `Ready to merge`,
