@@ -3,7 +3,7 @@
 - Area: 13 Design (`/ada:design`, Iris); also 02 Onboarding (the skill's Design guide row), 09 Roles, 11 Templates
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1219893199817979
 - Automate as: none (part A is a self-checking shell script; part B is read by a person)
-- Last run: 23 Dec 2026, part A 0 failed; part B not run (see the PR)
+- Last run: 23 Dec 2026, part A 0 failed, lint off; part B not run (see the PR)
 
 From the brief of step 1, "Iris keeps the project's DESIGN.md in the Stitch format" (27 Oct 2026).
 Two files, and the words keep them apart:

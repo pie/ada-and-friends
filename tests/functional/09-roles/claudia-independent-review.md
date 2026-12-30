@@ -7,7 +7,7 @@
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1219903522679676
 - Automate as: none (part A is a self-checking shell script; parts B and C are dry runs of Claudia
   and Bob, each with a self-checking after-script)
-- Last run: 23 Dec 2026, part A 2 FAIL, all as on origin/main; parts B and C not run (see the PR)
+- Last run: 23 Dec 2026, part A 1 FAIL, as on origin/next-release; parts B and C not run (see the PR)
 
 Written by Tess from the brief (Unit D: Independent Claudia review), not from the change.
 
