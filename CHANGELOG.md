@@ -5,7 +5,14 @@ Releasing in DEVELOPING.md).
 
 ## Unreleased
 
-Nothing yet.
+- **Check someone else's PR with `/ada:check-pr`.** Give it a PR link or number, and a commit if you
+  want the PR as it stood there. Claudia reviews the change and searches the whole project for what
+  it breaks, Tess runs the tests, and Ada gives a verdict with evidence: `Ready to merge`,
+  `Not ready` or `Not fully checked`. The PR is checked in its own worktree, so your branch and
+  files stay as they are. The PR's code runs only after Claudia has called it safe, or you have
+  said to go ahead; for a PR from a fork, Ada always asks you first. Nothing is fixed. Ada posts
+  one comment on the PR, and only when you say yes to its text. Claudia and Tess have a new mode
+  for this; how they work on a step hasn't changed.
 
 ## 0.20.0, 23 Dec 2026
 

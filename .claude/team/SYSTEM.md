@@ -16,7 +16,7 @@ What it "stores" is files in *other* repos (the onboarded projects) and labels a
   `pie`; it lists one plugin, `ada`, at `./plugins/ada` (`marketplace.json:7-8`). The version lives
   only in `plugins/ada/.claude-plugin/plugin.json:3`; `marketplace.json` has none. The marketplace
   installs straight from `main` (`DEVELOPING.md:134-136`, `release.yml:4-5`).
-- **Skills** (`skills/*/SKILL.md`): `begin`, `pickup`, `bughunt`, `design`, `onboard` are
+- **Skills** (`skills/*/SKILL.md`): `begin`, `pickup`, `bughunt`, `design`, `onboard`, `check-pr` are
   commands (`/ada:begin` etc.); `planning`, `standards`, `standards-data`,
   `standards-tests`, `standards-accessibility`, `efficiency` are loaded or preloaded, not commands
   (`DEVELOPING.md`, Layout). `design` (Iris) runs in the main session, usually loaded by Ada from
@@ -50,7 +50,7 @@ State the scripts read and write, in an onboarded project:
 | `.claude/handoff/*.md` (BRIEF, BUILD-LOG, CHECKPOINT, DESIGN, FINDINGS, REVIEW-*, TEST-*), one set per checkout: the main checkout and each step's worktree | `ada-handoff-init` copies; roles fill (DESIGN: Iris) | the roles (DESIGN only when it says `Status: agreed`) |
 | `BUILD-LOG.md` Known gaps entries (the layout is in `templates/handoff/BUILD-LOG.md`, and nowhere else) and `PROJECT.md` `**Known gap cards go in:**` (Asana project and section) and `**Known gap prefix:**` (the `<PROJECT>` in card names, `KG-<PROJECT>-<card ID>`) | whoever finds a gap; the `Source:` URL, the `Card:` line and the full ID in place of `KG-n` by Ada at the PR gate. The prefix line: onboarding, or Ada at the PR gate when it is missing. The `Known gap cards go in:` line: the developer, at onboarding, or Ada when it and a "Known issues live in" project are both missing | Claudia (`agents/claudia.md`, item 16); Ada (`pr-gate.md`, Known gap cards); no script |
 | `CHECKPOINT.md` `- Branch:` (the branch alone) and `- Worktree:` | Ada, at session end | `ada-worktree check` (`Branch:`), `ada-worktree list` (`Step:`); `/ada:begin` and `/ada:pickup` run `check` before reading the checkpoint |
-| `.claude/worktrees/<slug>/`: one git worktree per step, in the main checkout, git-ignored | `ada-worktree new` (from `/ada:begin` or `ada:planning`); removed by `ada-worktree remove` | git; `ada-worktree list`; Claude Code's `EnterWorktree` |
+| `.claude/worktrees/<slug>/`: one git worktree per step, in the main checkout, git-ignored | `ada-worktree new` (from `/ada:begin` or `ada:planning`; from `/ada:check-pr` for a PR's `check-pr/pr-<N>-<short sha>`, with git hooks off); removed by `ada-worktree remove` | git; `ada-worktree list`; Claude Code's `EnterWorktree` |
 | `.gitignore` lines (`.claude/handoff/`, `.claude/worktrees/`, local config) | `ada-onboard gitignore`; its `--list` is the list | `ada-worktree new`, which copies the lines that name a file into a new worktree |
 | `.claude/handoff/plan/DESIGN-<task id>.md` | Iris, in a plan: the only handoff design file she writes then, and `.claude/handoff/DESIGN.md` stays the template (`skills/design/write-design.md`); the project's root `DESIGN.md` is written at agreement, as in a step | Ada, who copies it to `.claude/handoff/DESIGN.md` when a unit that names it is built (`skills/planning/SKILL.md`) |
 | `DESIGN.md` at the repo root: the project's design system, in the DESIGN.md format (spec `version: alpha`: YAML front matter tokens, then the spec's 8 `##` sections). Committed in the PR of the step that builds from the design | Iris, from `templates/DESIGN.md`, when a design is agreed: created if missing, else new tokens added; an existing token changed or removed only with the developer's yes, recorded in the handoff `DESIGN.md`. Linted with the version pinned in `skills/design/write-design.md` when `npx` is available | Iris first (Look first); Bob, Claudia and Tess for token values; `/ada:onboard` sets `Design guide: DESIGN.md` when it exists |
@@ -230,6 +230,36 @@ runs for every bughunt, including one that ended at Intake or found "not a bug":
 updates an entry (and `INDEX.md` for a new one) in the main checkout's knowledge-base folder,
 never in a `bughunt/<slug>` worktree, left uncommitted for the developer; `FINDINGS.md` "Known
 issue?" names the entry that matched and the file written or updated.
+
+**`/ada:check-pr <PR> [commit]`** (`skills/check-pr/SKILL.md`; `review.md` for Claudia and
+`testing.md` for Tess beside it, `templates/check-pr/PR-CHECK.md` for the report) checks a PR the
+team didn't build. Bob isn't in it, and nothing is fixed, committed or pushed.
+
+1. Ada reads the PR with `gh pr view --json` and named fields, never `comments` or `reviews` yet.
+   The base SHA comes from `gh api repos/{owner}/{repo}/pulls/<N>` (`gh` 2.46.0 has no
+   `baseRefOid`). She fetches `refs/pull/<N>/head`, and the diff runs from the merge base of that
+   SHA and the commit checked, to the commit: a merged PR's base branch already holds the change.
+2. It stops, with nothing made, when the commit isn't in the PR, when `PROJECT.md` isn't there at the
+   merge base (`/ada:onboard`), or when the PR tracks anything under `.claude/handoff/` or makes
+   `.claude`, `.claude/team`, `.claude/handoff`, `.claude/team/local.env` or
+   `.claude/settings.local.json` a symlink. `ada-handoff-init` keeps handoff files that are already
+   there, and `ada-worktree new` writes through a symlink.
+3. `ada-worktree new check-pr/pr-<N>-<short sha> <sha>` with `core.hooksPath` set to `/dev/null`
+   through `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_0` and `GIT_CONFIG_VALUE_0`. With a tracked hooks
+   folder, git otherwise runs the PR's `reference-transaction` and `post-index-change` hooks. Git
+   before 2.31 ignores those variables, so she first checks that `git config` sees the setting, and
+   stops if it doesn't.
+   `ada-worktree remove` and Tess's git commands in that worktree run the same way.
+4. The session stays in the developer's checkout (no `EnterWorktree`), so the PR's `CLAUDE.md` and
+   settings aren't loaded. The team's files are read at the merge base, with `git show`.
+5. Claudia (Opus) reviews by SHA, runs none of the PR's code, and writes `REVIEW-FEEDBACK.md`, whose
+   first line is `Safe to run: YES` or `Safe to run: NO` and whose last section is `To test`. Only
+   then does Ada read the PR's comments and reviews.
+6. On `NO`, or for a fork, the developer decides whether the PR's code runs. Then Tess (Sonnet) runs
+   the unit suite and `To test`, and writes `TEST-REPORT.md`.
+7. Ada writes the verdict in `PR-CHECK.md`, and the comment in `PR-COMMENT.md`. On the developer's
+   yes she posts that file, once, with `gh pr comment --body-file`. All four files are in the
+   worktree's `.claude/handoff/`, where `ada-worktree remove` archives them.
 
 **A release of this plugin** (`.github/workflows/release.yml`), on every push to `main`
 (`:13-16`): see Fragile areas, The release workflow.

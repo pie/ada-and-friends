@@ -79,7 +79,7 @@ less its `<type>/`). No Python of its own; `new` calls `ada-onboard`, which need
 
 | Subcommand | Does | Output others rely on |
 |---|---|---|
-| `new <branch> [<base>]` | With `<base>`: creates `<branch>` (no upstream) in a new worktree. Without: checks out an existing `<branch>` that isn't checked out anywhere (a plan's unit). Copies the file lines of `ada-onboard gitignore --list` that exist here, runs `ada-handoff-init` in it. Exit 2, nothing changed, if the path exists, the main checkout's git doesn't ignore it (the message says to run `ada-onboard gitignore`), the branch exists (with `<base>`) or doesn't (without), or the base doesn't resolve | `copied   <file>` and `created  …` lines, then the worktree's **absolute path on the last line**. Read by `/ada:begin` and `ada:planning`, which pass it to `EnterWorktree` |
+| `new <branch> [<base>]` | With `<base>`: creates `<branch>` (no upstream) in a new worktree. Without: checks out an existing `<branch>` that isn't checked out anywhere (a plan's unit). Copies the file lines of `ada-onboard gitignore --list` that exist here, runs `ada-handoff-init` in it. Exit 2, nothing changed, if the path exists, the main checkout's git doesn't ignore it (the message says to run `ada-onboard gitignore`), the branch exists (with `<base>`) or doesn't (without), or the base doesn't resolve | `copied   <file>` and `created  …` lines, then the worktree's **absolute path on the last line**. Read by `/ada:begin` and `ada:planning`, which pass it to `EnterWorktree`, and by `/ada:check-pr`, which doesn't enter it |
 | `check` | Compares `CHECKPOINT.md`'s `Branch:` with the current branch | **One line**: `ok`, `none` (no checkpoint, or no branch in it) or `other <branch> <path>`, where `<path>` is where `<branch>` is checked out (the rest of the line; may hold spaces) or `-`. **Exit 2**, nothing on stdout, when the first word of `Branch:` isn't a branch name or names no local branch (a checkpoint from before `Branch:` held the name alone). Read by `/ada:begin` (Session start, 6, and its `checkpoint.md`) and `/ada:pickup` |
 | `list` | Every worktree, the main checkout first | One tab-separated line each: `<path>`, `<branch>` or `-`, the checkpoint's `Step:` or `-`, the PR: `#N OPEN`, `#N MERGED`, `#N CLOSED`, `none`, or `-` without `gh` (if `gh` fails, one note on stderr, and that line and the rest are `-`). Read by `/ada:begin` (Session start, 7) |
 | `remove <path>` | Copies the worktree's `.claude/handoff/*.md` to the main checkout's `.claude/handoff/archive/<YYYY-MM-DD>-<slug>/`, then `git worktree remove`, which deletes the originals with the worktree; if that fails, deletes the copies and the archive folder. Never deletes the branch. Exit 2, nothing changed, for uncommitted changes or untracked files, anything but `*.md` in its handoff, an existing archive folder, the main checkout, the worktree it runs in, a locked worktree, or a path that isn't a worktree | `archived N file(s) to …` and `removed  <path>`, both after the worktree is gone |
@@ -223,6 +223,7 @@ them. Each is `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<script>"`. The compaction hook
 | `bughunt` | `/ada:bughunt` | Grace's read-only investigation; writes `FINDINGS.md`, and in a product, for every hunt, a knowledge-base entry (and `INDEX.md` for a new one) in the main checkout, uncommitted |
 | `design` | `/ada:design` | Usually loaded by Ada from `begin` (or `planning`) when the design test passes. Iris designs on a Design artifact (Artifact `quickstart`, intent `design`) in the main session; writes `.claude/handoff/DESIGN.md`, or in a plan only `plan/DESIGN-<task id>.md`, and creates or updates the project's root `DESIGN.md` (linted with the version pinned in the skill's `write-design.md`) |
 | `onboard` | `/ada:onboard` | Set a repo up; drafts the knowledge files |
+| `check-pr` | `/ada:check-pr <PR> [commit]` | Check a PR the team didn't build: Claudia and Tess in Check-PR mode (`review.md`, `testing.md`), a verdict in `PR-CHECK.md`, one PR comment on the developer's yes. Fixes nothing |
 | `planning` | loaded by Ada | Work too big for one PR |
 | `standards` | preloaded (Bob, Claudia) | P rules except P24-P29, P32-P39, P41 and P50-P61 |
 | `standards-data` | preloaded (Bob, Claudia) | P24-P28 and P41, data and boundaries |
@@ -235,7 +236,7 @@ them. Each is `bash "${CLAUDE_PLUGIN_ROOT}/hooks/<script>"`. The compaction hook
 | Spawn as | Role | Tools |
 |---|---|---|
 | `ada:bob` | Builds from the brief | Read, Edit, Write, Bash, Grep, Glob (`agents/bob.md:6`) |
-| `ada:claudia` | Reviews; writes `REVIEW-FEEDBACK.md` | Read, Write, Bash, Grep, Glob (`agents/claudia.md:6`) |
+| `ada:claudia` | Reviews; writes `REVIEW-FEEDBACK.md`. In Check-PR mode, its first line is `Safe to run: YES` or `NO`, read by `/ada:check-pr` and Tess | Read, Write, Bash, Grep, Glob (`agents/claudia.md:6`) |
 | `ada:tess` | Test plan, tests under `tests/`, test report | Read, Write, Bash, Grep, Glob, ToolSearch, `mcp__claude-in-chrome__*` (`agents/tess.md:6`) |
 
 ## Logging

@@ -81,6 +81,7 @@ nobody does it again.
 | `/ada:bughunt` | Have Grace find the cause of a problem on the live site, before anything is built. |
 | `/ada:design` | Have Iris design something with no build behind it yet, such as concepts for a proposal. For a build, `/ada:begin` brings her in. |
 | `/ada:release-test` | Before the release PR into the production branch is merged, have Tess run every test the project has against the release branch on your computer. Ada posts her report on the release PR when you say yes. |
+| `/ada:check-pr` | Check a PR the team didn't build. Give it a PR link or number, and a commit if you want the PR as it stood there (see below). |
 
 ### What happens in a step
 
@@ -94,6 +95,32 @@ the customer sees or pays.
 
 **Start a new session when Ada tells you to.** She does this at the end of each stage. Run
 `/ada:pickup` in the new session. A new session uses fewer tokens than a long one.
+
+### Check someone else's PR
+
+`/ada:check-pr <PR link or number> [commit]` checks a PR that the team didn't build, in a project
+that is set up for the team. Claudia reviews it, Tess tests it, and Ada gives you one of three
+verdicts:
+
+- **Ready to merge:** nothing wrong was found, and every check it needs was run.
+- **Not ready:** the change causes a problem, a test fails, or part of what was asked isn't done.
+- **Not fully checked:** nothing wrong was found, but a check it needs couldn't be run. A change to
+  a page, with no local site to look at it on, gets this.
+
+Good to know:
+
+- **Your own work isn't touched.** The PR is checked out in its own folder. Your branch, files and
+  stash stay as they are.
+- **The PR's code runs on your computer**, but only after Claudia has read it and called it safe.
+  If she doesn't, or the PR comes from a fork, Ada asks you first.
+- **Ada may ask you to point your local site at the PR's folder**, and back again at the end.
+- **Nothing is posted unless you say yes.** Ada shows you the text of one comment first. She never
+  approves, requests changes or merges.
+- **Nothing is fixed.** Problems go to the PR's author, or you start a step with `/ada:begin`.
+- **It stops** if the project wasn't set up for the team when the PR branched off, if the commit
+  isn't in the PR, if your git is older than 2.31 (it can't keep the PR's git hooks off), or if the
+  PR holds files in `.claude/handoff/` or makes a symlink of `.claude`, `.claude/team`,
+  `.claude/handoff`, `.claude/team/local.env` or `.claude/settings.local.json`.
 
 ### What the plugin's hooks do
 
