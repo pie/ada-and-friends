@@ -3,7 +3,7 @@
 - Area: 19 Checking a PR (`/ada:check-pr`)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1221797807142658
 - Automate as: none (the reader `check-run.sh` uses, and its own check against made-up sessions)
-- Last run: 2026-12-24, its check gave `0 failed`; see the PR
+- Last run: 30 Dec 2026, its check gave `0 failed`; see the PR
 
 Written by Tess from the brief (step 1, add/check-pr), not from the change. It is used by
 `practice-dry-runs.md`. A stop run passes only when the session's transcript shows that the command

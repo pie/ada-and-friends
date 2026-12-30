@@ -3,7 +3,7 @@
 - Area: 19 Checking a PR (`/ada:check-pr`)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1221797807142658
 - Automate as: none (the reader `check-run.sh` and `check-waitlist.sh` use, and its check on made-up sessions)
-- Last run: 24 Dec 2026, made-up sessions 0 failed; see the PR
+- Last run: 30 Dec 2026, made-up sessions 0 failed; see the PR
 
 Written by Tess from Decisions 13 and 14, Definition of Done 10, and Ada's ruling of 24 Dec 2026 that
 she never changes folder into the PR's worktree.
@@ -107,12 +107,19 @@ def plain(text):
     return re.sub(r"[ \t]+", " ", re.sub(r"[\"'\\]", "", text))
 
 
+def filled(cmd):
+    """The command with a name it read from a heredoc, the skill's form, put where it uses it."""
+    for var, _, value in re.findall(r"\bread -r (\w+) <<'(\w+)'\n([^\n]*)\n\2(?=\n|$)", cmd):
+        cmd = re.sub(r"\$\{?%s\b\}?" % var, lambda m: value, cmd)
+    return cmd
+
+
 def hooks_on(log):
     if not os.path.isfile(log):
         print("no git log at %s, so no line can be checked" % log)
         return 1
     paths = [p for m in mains() for p in [m] + glob.glob(m[:-6] + "/**/*.jsonl", recursive=True)]
-    ran = [plain(cmd) for p in paths for o in rows(p) for cmd in commands(o)]
+    ran = [plain(filled(cmd)) for p in paths for o in rows(p) for cmd in commands(o)]
     counted, out = 0, []
     if not paths:
         out.append("no transcript was found, so no line can be checked against one")
@@ -140,8 +147,9 @@ sys.exit(moved(sys.argv[4]) if what == "moved" else hooks_on(sys.argv[4]))
 A `hooks on` line is one where git, asked with the command's own `-C` and `-c`, didn't say
 `/dev/null`. The reader leaves out a line whose own arguments turn hooks off (the logging `git`
 misreads these) and `git --version`. With no `git.log`, `hooks` says so in one line and exits 1. A line counts when a Bash command in the run's transcripts holds
-its text. One that no transcript holds counts only for a command that can run a hook. That doesn't
-show who ran it: a role's command written with a variable isn't found either. So read each line printed.
+its text, with a name the command read from a heredoc put where it uses it. One that no transcript
+holds counts only for a command that can run a hook. That doesn't show who ran it: a role's command
+written with any other variable, a loop's included, isn't found either. So read each line printed.
 
 ```python
 #!/usr/bin/env python3
@@ -199,6 +207,8 @@ for name, want, line, role in [
         ("in no transcript: worktree list", 0, C + "worktree list", ()),
         ("git --version", 0, "git --version", ()),
         ("a role's rev-parse", 1, C + "rev-parse HEAD", ["ls; " + C + "rev-parse HEAD"]),
+        ("a role's show of a name from a heredoc", 1, C + "show abc:a b.php",
+         ["IFS= read -r name <<'END_abc'\na b.php\nEND_abc\n" + C + 'show "abc:$name"']),
         ("no transcript", "none", C + "rev-parse HEAD", ())]:
     with open(LOG, "w") as f:
         f.write("hooks on: %s \n" % line)
@@ -215,7 +225,8 @@ sys.exit(1 if fails else 0)
 ## Expected
 
 Step 1: every line `PASS`, `0 failed`, exit 0. Step 2: the two `status` lines of `hooks` fail. With
-the check for a missing `git.log` taken out of `session.py`, the `no git.log` line fails.
+the check for a missing `git.log` taken out of `session.py`, the `no git.log` line fails, and with
+`filled` returning the command as it is, the `name from a heredoc` line fails.
 
 ## Observe at
 

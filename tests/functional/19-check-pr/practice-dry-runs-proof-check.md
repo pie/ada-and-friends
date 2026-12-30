@@ -3,7 +3,7 @@
 - Area: 19 Checking a PR (`/ada:check-pr`)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1221797807142658
 - Automate as: none (the check of `practice-dry-runs-proof.md`'s reader)
-- Last run: 2026-12-24, `0 failed`; see the PR
+- Last run: 30 Dec 2026, `0 failed`; see the PR
 
 Written by Tess from the brief (step 1, add/check-pr), not from the change. It runs no session.
 

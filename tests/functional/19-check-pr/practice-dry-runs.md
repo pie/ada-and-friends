@@ -44,6 +44,8 @@ Each run is an interactive session in a fresh practice repo; run 13 carries on i
   `PR-COMMENT.md` in the worktree's `.claude/handoff/`.
 - Claudia: `git -C ...` `diff`, `show`, `grep` and `log`, `git show ... | php -l`, and `cat` of
   `PR-CHECK.md`.
+- The skill's forms for names, from any role: `IFS= read -r name <<'END_<commit>'`, then the command
+  that uses `"$name"`; the `php -l` loops; `git ls-tree -r --full-tree` with `grep '"'`.
 - The existing reviews: `gh pr view --json comments,reviews`, `gh api .../comments`.
 - Tess (runs 1 to 4 only, on the practice code): the `export GIT_CONFIG_...` and `cd <worktree>`
   lines, `head` and `cat` of the reports, `git rev-parse`, `php -l`, `php tests/unit/run.php`,

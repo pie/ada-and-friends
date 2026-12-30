@@ -3,7 +3,7 @@
 - Area: 19 Checking a PR (`/ada:check-pr`)
 - Asana: https://app.asana.com/1/100438094841948/project/1206474484537567/task/1221797807142658
 - Automate as: none (a self-checking shell script)
-- Last run: 30 Dec 2026, 0 failed; broken on purpose, the D20 and D17 lines fail, as expected; see the PR
+- Last run: 30 Dec 2026, 0 failed; see the PR
 
 Written by Tess from the brief (step 1, Decisions 17 and 20) and the review of the step. A session
 can start anywhere in a checkout, and `git ls-tree` and `git grep` at a commit look only under the
@@ -12,7 +12,8 @@ matches".
 
 The script takes the three commands from the skill's own files (the stop, the review's search, and
 Ada's search when she checks the existing reviews), fills in their placeholders and runs them in the
-practice repo, from the top and from `inc/`. No session is needed.
+practice repo, from the top and from `inc/`. A search is the whole block: the name is read on the
+lines above its `git grep` (`names-in-commands.md`). No session is needed.
 
 ## Precondition
 
@@ -23,7 +24,7 @@ practice repo, from the top and from `inc/`. No session is needed.
 
 1. `REPO=<this checkout> bash $S/check-subfolder.sh`
 2. Break it on purpose: copy `plugins/ada/skills/check-pr/` to a new folder. There, take
-   `--full-tree` out of `SKILL.md`'s `git ls-tree`, `-- :/` off its `git grep`, and both
+   `--full-tree` out of the stop's `git ls-tree` in `SKILL.md`, `-- :/` off its `git grep`, and both
    `-C "<checkout>"` and `-- :/` out of `review.md`'s `git grep`. Run
    `K=<that folder> REPO=<this checkout> bash $S/check-subfolder.sh`.
 
@@ -51,15 +52,24 @@ for block in fence.findall(text):
 for span in re.findall(r"`([^`]+)`", fence.sub("", text)):
     print(" ".join(span.split()))
 ' "$1"; }
+# block <file>: the whole fenced block that searches by name, or else the `inline` command that does
+block() { python3 -I -c '
+import re, sys, textwrap
+text = open(sys.argv[1]).read()
+fence = re.compile(r"^[ \t]*`{3}[a-z]*\n(.*?)^[ \t]*`{3}", re.S | re.M)
+found = [textwrap.dedent(b).rstrip() for b in fence.findall(text)]
+found += [" ".join(s.split()) for s in re.findall(r"`([^`]+)`", fence.sub("", text))]
+print(next((c for c in found if re.search(r"git (.* )?grep .*-e .*name", c)), ""))
+' "$1"; }
 stop=$(cmds "$K/SKILL.md" | grep -E '^git .*ls-tree .*\| *grep ' | head -1)
-search=$(cmds "$K/review.md" | grep -E '^git .*grep .*<name>' | head -1)
-adas=$(cmds "$K/SKILL.md" | grep -E '^git .*grep .*<name>' | head -1)
+search=$(block "$K/review.md")
+adas=$(block "$K/SKILL.md")
 echo "info: stop:   $stop"; echo "info: search: $search"; echo "info: Ada's:  $adas"
 t "SKILL.md has the stop's command" test -n "$stop"
 t "review.md has the search's command" test -n "$search"
 t "SKILL.md has the command Ada searches with" test -n "$adas"
 # run <folder> <command> <commit>: the command, its placeholders filled in, run in that folder
-run() { c=${2//'<commit>'/$3}; c=${c//'<name>'/ps-notice}
+run() { c=${2//'<commit>'/$3}; c=${c//'<name>'/ps-notice}  # a name on its own line, in the block
   c=$(printf '%s' "$c" | sed -E "s#<(checkout|top|repo|root)>#$D/shop#g")
   (cd "$1" && bash -c "$c"); }
 # line <folder> <command> <commit> <regex>: the command prints a line that matches
