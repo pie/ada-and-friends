@@ -252,6 +252,9 @@ team didn't build. Bob isn't in it, and nothing is fixed, committed or pushed.
    `ada-worktree remove` and Tess's git commands in that worktree run the same way.
 4. The session stays in the developer's checkout (no `EnterWorktree`), so the PR's `CLAUDE.md` and
    settings aren't loaded. The team's files are read at the merge base, with `git show`.
+   Each of the three files tells its role never to type text from the PR into a command: a name goes
+   through a quoted heredoc into a variable, and a report's heredoc ends with `END_<commit>`. The PR
+   argument has to be a number or a `github.com` PR link before any command runs.
 5. Claudia (Opus) reviews by SHA, runs none of the PR's code, and writes `REVIEW-FEEDBACK.md`, whose
    first line is `Safe to run: YES` or `Safe to run: NO` and whose last section is `To test`. Only
    then does Ada read the PR's comments and reviews.

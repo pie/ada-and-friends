@@ -29,6 +29,32 @@ the checkout, which is on another branch: its files are not the PR's.
   that folder and print nothing about the rest.
 - **Look only at `<commit>`.** Don't look at later commits, their titles included (no
   `git log --all`), don't use `gh`, and don't look for the PR's comments or reviews. Yours is a separate opinion: Ada compares them afterwards.
+- **Never type text from the PR into a command**, such as a file name, a key or a line of code. A
+  quote, `$(...)`, a backtick or a `;` in it can end your quoting, and the rest runs as a command on
+  the developer's computer. Use the form below.
+
+## A name from the PR in a command
+
+Put the name between the two `END_` lines, alone on its line and exactly as it is. Then use
+`"$name"`. This reads a file by its path:
+
+```sh
+IFS= read -r name <<'END_<commit>'
+<path>
+END_<commit>
+git -c core.hooksPath=/dev/null -C "<checkout>" show "<commit>:$name"
+```
+
+- Keep every quote shown. Start each line at the left edge, and don't put the block inside `$(...)`.
+- Only a name made of nothing but A-Z, a-z, 0-9, `_`, `-`, `.` and `/`, and not starting with `-`,
+  may be typed straight into a command.
+- Only one line ever goes in the form. For a string that runs over several lines, use one of its
+  lines: if another were just `END_<commit>`, what follows it would run.
+- A path that git prints in double quotes is escaped: it holds an accented letter (`\303\251` is é), a
+  quote (`\"`), a backslash (`\\`) or a line break (`\n`), say. Don't type it as printed. Put its real
+  name in the form, or read the file by its SHA. A name with a line break can only be read by SHA.
+  `git ls-tree -r --full-tree <commit> | grep '"'` lists the escaped paths with their SHAs. Then
+  `git show <its SHA>`. A line break in a path is a finding: report it.
 
 ## Read
 
@@ -37,9 +63,9 @@ the checkout, which is on another branch: its files are not the PR's.
    of `SYSTEM.md` and `API.md` for what the change touches, and always for a fragile area.
 2. What was asked: `cat "<reports>/PR-CHECK.md"`, the numbered items.
    If it isn't there, stop and tell Ada.
-3. The change: `git diff --stat <base> <commit>`, then `git diff <base> <commit> -- <files>`. For
-   the code around it, `git show <commit>:<path>`. The commits, if you need them:
-   `git log <base>..<commit>`.
+3. The change: `git diff --stat <base> <commit>`, then `git diff <base> <commit>`. For one file,
+   end the form above with `git diff <base> <commit> -- ":(literal)$name"`. For the code around it,
+   use the form as it is. The commits, if you need them: `git log <base>..<commit>`.
 4. Whatever the searches below lead to. That can be any file in the repo.
 
 ## Is it safe to run?
@@ -71,7 +97,10 @@ the fields of a form).
 Search the whole repo at the commit for each one, in PHP, JavaScript, CSS, templates and hooks:
 
 ```sh
-git -c core.hooksPath=/dev/null -C "<checkout>" grep -n -F --full-name -e '<name>' <commit> -- :/
+IFS= read -r name <<'END_<commit>'
+<name>
+END_<commit>
+git -c core.hooksPath=/dev/null -C "<checkout>" grep -n -F --full-name -e "$name" <commit> -- :/
 ```
 
 - Keep the `-- :/`: it searches the whole repo, whichever folder the command runs in.
@@ -96,7 +125,15 @@ Work through Check in your role file, with these changes:
 - Item 2: check form and screen changes against P32 to P39 and P50 to P61. There is no agreed
   design to compare with.
 - Item 10: a change with no test is a minor point. A test that can't fail is too.
-- Item 12: `php -l` only, on each changed PHP file: `git show <commit>:<path> | php -l`.
+- Item 12: `php -l` only, on each changed PHP file. This types no names:
+
+  ```sh
+  git -c core.hooksPath=/dev/null -C "<checkout>" diff --name-only -z --diff-filter=d <base> <commit> -- '*.php' |
+    while IFS= read -r -d '' name; do
+      printf '%s: ' "$name"
+      git -c core.hooksPath=/dev/null -C "<checkout>" show "<commit>:$name" | php -l
+    done
+  ```
 - Items 13 to 15: findings here are minor points. Leave out the knowledge base, refused actions by
   Bob and the P43 answer.
 
@@ -109,8 +146,8 @@ Sort what you find:
   settle it, and put that check in To test when Tess can run it. A question about something outside
   the repo, with no sign of it in the code, is a minor point: word it as a question to the author.
 - **Minor point:** a rule broken, or something untidy, with no such effect. Cite the rule.
-- **There before:** a bug that the base has too. Check with `git show <base>:<path>`. It isn't this
-  PR's fault, so it never goes under Problem.
+- **There before:** a bug that the base has too. Check with the form above and
+  `git show "<base>:$name"`. It isn't this PR's fault, so it never goes under Problem.
 
 Report nothing you haven't checked in the code. One untrue finding costs the author more than a
 missed minor point.
@@ -120,7 +157,10 @@ missed minor point.
 One file: `<reports>/REVIEW-FEEDBACK.md`, by that absolute path. Never write to the
 checkout's own `.claude/handoff/`, which belongs to the developer's step. Write it once, when the
 review is finished, because Ada reads the PR's other reviews as soon as it is there. Replace the
-blank template, with Bash (`cat > "<path>" <<'EOF'`): the Write tool would want the file read first.
+blank template, with Bash: the Write tool would want the file read first. Start with
+`cat > "<reports>/REVIEW-FEEDBACK.md" <<'END_<commit>'` and end with `END_<commit>` alone on a line.
+First check that no line of your text is just `END_<commit>`: what follows it would run as commands.
+If one is, add the same letters to both `END_` lines.
 
 The first line is exactly `Safe to run: YES` or `Safe to run: NO`, with nothing after it. Then, in
 this order, with `none` under a heading that has nothing:
